@@ -292,6 +292,82 @@ export class Paltu3DRenderer {
   }
 
 
+
+  buildOpponentAvatar(isCyber) {
+    const T = this.THREE;
+    const root = new T.Group();
+    root.position.set(0, -2.15, -6.75);
+
+    const jacketMat = new T.MeshStandardMaterial({ color: isCyber ? 0x0f172a : 0x1e293b, roughness: 0.55 });
+    const shirtMat = new T.MeshStandardMaterial({ color: isCyber ? 0x38bdf8 : 0xfacc15, roughness: 0.4, metalness: 0.25 });
+    const skinMat = new T.MeshStandardMaterial({ color: 0xe0a982, roughness: 0.55 });
+    const hairMat = new T.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
+    const pantMat = new T.MeshStandardMaterial({ color: 0x09090b, roughness: 0.75 });
+
+    for (const lx of [-0.36, 0.36]) {
+      const thigh = new T.Mesh(new T.CylinderGeometry(0.22, 0.19, 1.35, 12), pantMat);
+      thigh.rotation.x = Math.PI / 2;
+      thigh.position.set(lx, 0.08, 0.55);
+      root.add(thigh);
+    }
+
+    const bodyPivot = new T.Group();
+    bodyPivot.position.set(0, 0.2, 0);
+    root.add(bodyPivot);
+
+    const torso = new T.Mesh(new T.CylinderGeometry(0.54, 0.46, 1.65, 16), jacketMat);
+    torso.position.set(0, 0.9, 0);
+    torso.scale.set(1.18, 1, 0.72);
+    torso.castShadow = true;
+    bodyPivot.add(torso);
+
+    const collar = new T.Mesh(new T.TorusGeometry(0.26, 0.06, 8, 16), shirtMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 1.72, 0.06);
+    bodyPivot.add(collar);
+
+    const headPivot = new T.Group();
+    headPivot.position.set(0, 2.08, 0.05);
+    const head = new T.Mesh(new T.SphereGeometry(0.38, 18, 18), skinMat);
+    head.castShadow = true;
+    const hair = new T.Mesh(new T.SphereGeometry(0.40, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+    hair.position.set(0, 0.04, -0.02);
+    hair.rotation.x = -0.18;
+    headPivot.add(head, hair);
+    for (const ex of [-0.13, 0.13]) {
+      const eye = new T.Mesh(new T.SphereGeometry(0.04, 8, 8), new T.MeshBasicMaterial({ color: isCyber ? 0x38bdf8 : 0x111827 }));
+      eye.position.set(ex, 0.02, 0.35);
+      headPivot.add(eye);
+    }
+    headPivot.rotation.x = 0.24;
+    bodyPivot.add(headPivot);
+
+    const leftArm = new T.Mesh(new T.CylinderGeometry(0.14, 0.12, 1.35, 10), jacketMat);
+    leftArm.position.set(-0.76, 1.05, 0.32);
+    leftArm.rotation.x = -0.58;
+    leftArm.rotation.z = -0.15;
+    bodyPivot.add(leftArm);
+
+    const armPivot = new T.Group();
+    armPivot.position.set(0.74, 1.52, 0.08);
+    const upperArm = new T.Mesh(new T.CylinderGeometry(0.14, 0.11, 1.55, 10), jacketMat);
+    upperArm.position.set(0, -0.58, 0.35);
+    upperArm.rotation.x = -0.68;
+    const hand = new T.Mesh(new T.SphereGeometry(0.15, 12, 12), skinMat);
+    hand.position.set(0, -1.08, 0.92);
+    armPivot.add(upperArm, hand);
+    bodyPivot.add(armPivot);
+
+    this.opponentAvatar = { root, bodyPivot, headPivot, armPivot, reachUntil: 0, targetYaw: 0 };
+    return root;
+  }
+
+  triggerOpponentReach(worldX = 0, worldZ = 0) {
+    if (!this.opponentAvatar) return;
+    this.opponentAvatar.reachUntil = performance.now() + 700;
+    this.opponentAvatar.targetYaw = Math.max(-0.55, Math.min(0.55, -worldX * 0.11));
+  }
+
   buildChairMesh(woodMat, cushionMat) {
     const T = this.THREE;
     const g = new T.Group();
@@ -379,6 +455,9 @@ export class Paltu3DRenderer {
       chairBlack.position.set(0, 0, -6.8);
       chairBlack.rotation.y = Math.PI;
       this.backdropGroup.add(chairWhite, chairBlack);
+      if (this.cosmetics.tableProp !== 'minimal') {
+        this.backdropGroup.add(this.buildOpponentAvatar(isCyber));
+      } else { this.opponentAvatar = null; }
     }
 
     // 3. Brass Dual-Dial Chess Clock (at back-left of table!)
@@ -534,6 +613,19 @@ export class Paltu3DRenderer {
       if (this.controls) {
         this.controls.autoRotate = this.autoRotate;
         this.controls.autoRotateSpeed = 1.4;
+      if (this.opponentAvatar) {
+        const av = this.opponentAvatar;
+        const now = performance.now();
+        const reaching = now < av.reachUntil;
+        const t = now * 0.002;
+        const goalLean = reaching ? 0.34 : Math.sin(t) * 0.025;
+        const goalArmX = reaching ? -0.92 : 0.05 * Math.sin(t);
+        const goalArmY = reaching ? av.targetYaw : 0;
+        av.bodyPivot.rotation.x += (goalLean - av.bodyPivot.rotation.x) * 0.14;
+        av.armPivot.rotation.x += (goalArmX - av.armPivot.rotation.x) * 0.18;
+        av.armPivot.rotation.y += (goalArmY - av.armPivot.rotation.y) * 0.16;
+        av.headPivot.rotation.y += ((reaching ? av.targetYaw * 0.6 : Math.sin(t * 0.6) * 0.08) - av.headPivot.rotation.y) * 0.1;
+      }
         this.controls.update();
       }
       const now = performance.now();

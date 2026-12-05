@@ -49,6 +49,8 @@ let phys3D = null;
 let realSelected = null;
 let realFlipped = false;
 let orbitLocked = false;
+let vsBotMode = true;
+let botTimer = null;
 let pendingPromo = null;
 let dragState = null;
 let animHandle = null;
@@ -88,9 +90,119 @@ function syncOrbitUI() {
   real3D?.setOrbitEnabled(!orbitLocked);
   phys3D?.setOrbitEnabled(!orbitLocked);
 }
+
+function syncBotButtons() {
+  const txt = vsBotMode ? "🤖 vs Bot: ON" : "👥 2-Player";
+  for (const id of ["btn-real-bot", "btn-phys-bot"]) {
+    const el = $(id);
+    if (el) el.textContent = txt;
+  }
+}
+function toggleBotMode() {
+  vsBotMode = !vsBotMode;
+  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  syncBotButtons();
+  scheduleBotIfNeeded();
+}
+
+const VALS = { P: 1, N: 3, B: 3.2, R: 5, Q: 9, K: 100 };
+function pickBestRealBlackMove() {
+  const all = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = realGame.board[r][c];
+      if (!p || p[0] !== "b") continue;
+      for (const mv of realGame.legalMovesFor(r, c)) {
+        let score = (Math.random() * 0.25);
+        const tgt = realGame.board[mv.to[0]][mv.to[1]];
+        if (tgt) score += (VALS[tgt[1]] || 1) * 10;
+        const centerDist = Math.abs(mv.to[0] - 3.5) + Math.abs(mv.to[1] - 3.5);
+        score += (7 - centerDist) * 0.35;
+        if (mv.to[0] === 7 && p[1] === "P") score += 45;
+        all.push({ from: [r, c], to: mv.to, score });
+      }
+    }
+  }
+  all.sort((a, b) => b.score - a.score);
+  return all[0] || null;
+}
+
+function runPhysicsBotTurn() {
+  if (!vsBotMode || physGame.turn !== "b" || physGame.winner) return;
+  const bAlive = physGame.pieces.filter((p) => p.owner === "b" && p.state === "ACTIVE_UPRIGHT");
+  const wAlive = physGame.pieces.filter((p) => p.owner === "w" && p.state === "ACTIVE_UPRIGHT");
+  const bFallen = physGame.pieces.filter((p) => p.owner === "b" && p.state !== "ACTIVE_UPRIGHT");
+
+  if (bAlive.length <= 5 && bFallen.length > 0 && physGame.revivesLeft.b > 0) {
+    const bestFallen = [...bFallen].sort((a, b) => (VALS[b.type] || 1) - (VALS[a.type] || 1))[0];
+    const rv = physGame.revivePiece("b", bestFallen.id);
+    if (rv.ok) {
+      sfx.playRevive();
+      if (use3D && phys3D?.ready) phys3D.triggerOpponentReach((bestFallen.origX / BOARD_SIZE) * 8 - 4, (bestFallen.origY / BOARD_SIZE) * 8 - 4);
+      $("phys-feed").textContent = `Opponent revived ${bestFallen.type}! ♻️`;
+      renderPhysics();
+      return;
+    }
+  }
+
+  let bestShot = null;
+  for (const s of bAlive) {
+    for (const t of wAlive) {
+      const dx = t.x - s.x, dy = t.y - s.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 10) continue;
+      let blocked = false;
+      for (const o of physGame.pieces) {
+        if (o.state !== "ACTIVE_UPRIGHT" || o.id === s.id || o.id === t.id) continue;
+        const proj = ((o.x - s.x) * dx + (o.y - s.y) * dy) / (dist * dist);
+        if (proj > 0.05 && proj < 0.95) {
+          const px = s.x + dx * proj, py = s.y + dy * proj;
+          if (Math.hypot(o.x - px, o.y - py) < s.radius + o.radius + 4) { blocked = true; break; }
+        }
+      }
+      const score = (VALS[t.type] || 1) * 10 - dist * 0.015 + (blocked ? -18 : 12) + Math.random() * 2;
+      if (!bestShot || score > bestShot.score) bestShot = { s, t, dx, dy, dist, score };
+    }
+  }
+  if (!bestShot) return;
+  const pullDist = Math.min(130, Math.max(70, bestShot.dist * 0.25 + 65));
+  const dragX = -(bestShot.dx / bestShot.dist) * pullDist;
+  const dragY = -(bestShot.dy / bestShot.dist) * pullDist;
+  if (use3D && phys3D?.ready) phys3D.triggerOpponentReach((bestShot.s.x / BOARD_SIZE) * 8 - 4, (bestShot.s.y / BOARD_SIZE) * 8 - 4);
+  const res = physGame.applyStrike(bestShot.s.id, dragX, dragY);
+  if (res.ok) {
+    sfx.playStrike(0.8);
+    if (res.events.some((e) => e.type === "FALLEN")) sfx.playTopple();
+    $("phys-feed").textContent = res.events.map((e) => e.detail).slice(0, 2).join(" • ") || "Opponent struck!";
+    renderPhysics();
+  }
+}
+
+function scheduleBotIfNeeded() {
+  if (!vsBotMode) return;
+  if (botTimer) clearTimeout(botTimer);
+  if (activeMode === "real" && realGame.turn === "b" && realGame.status !== "checkmate" && realGame.status !== "stalemate") {
+    botTimer = setTimeout(() => {
+      const mv = pickBestRealBlackMove();
+      if (!mv) return;
+      if (use3D && real3D?.ready) real3D.triggerOpponentReach(mv.to[1] - 3.5, mv.to[0] - 3.5);
+      const res = realGame.makeMove(mv.from[0], mv.from[1], mv.to[0], mv.to[1], "Q");
+      if (res.ok) {
+        if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
+        else if (res.captured) sfx.playCapture();
+        else sfx.playMove();
+        renderReal();
+      }
+    }, 650);
+  } else if (activeMode === "physics" && physGame.turn === "b" && !physGame.winner) {
+    botTimer = setTimeout(runPhysicsBotTurn, 850);
+  }
+}
+
 function toggleOrbitLock() {
   orbitLocked = !orbitLocked;
   syncOrbitUI();
+  syncBotButtons();
 }
 
 function syncFullscreenHUD() {
@@ -238,8 +350,8 @@ function applyLang() {
   $("phys-hint").textContent = t("physHint");
   $("revive-heading").textContent = t("reviveTitle");
   
-  if (activeMode === "real") renderReal();
-  if (activeMode === "physics") renderPhysics();
+  if (activeMode === "real") { renderReal(); scheduleBotIfNeeded(); }
+  if (activeMode === "physics") { renderPhysics(); scheduleBotIfNeeded(); }
 }
 
 function renderReal() {
@@ -292,6 +404,7 @@ function onRealSquareClick(r, c) {
       else if (res.captured) sfx.playCapture();
       else sfx.playMove();
       renderReal();
+      scheduleBotIfNeeded();
       return;
     }
   }
@@ -570,6 +683,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btn-fs-global-exit")?.addEventListener("click", toggleFullscreen);
   $("btn-real-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-phys-orbit")?.addEventListener("click", toggleOrbitLock);
+  $("btn-real-bot")?.addEventListener("click", toggleBotMode);
+  $("btn-phys-bot")?.addEventListener("click", toggleBotMode);
   $("btn-fs-real-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-fs-phys-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-fs-real-view")?.addEventListener("click", () => real3D?.resetCamera(realFlipped));
@@ -604,5 +719,6 @@ window.addEventListener("DOMContentLoaded", () => {
   setupInputs();
   applyLang();
   syncOrbitUI();
+  syncBotButtons();
   setMode("home");
 });
