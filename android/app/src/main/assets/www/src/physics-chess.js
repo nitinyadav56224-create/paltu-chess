@@ -208,6 +208,14 @@ export class PhysicsChessEngine {
 
   finishSimulationTurn() {
     for (const p of this.pieces) { p.vx = 0; p.vy = 0; }
+    if (this.activeStrikerId) {
+      const striker = this.pieces.find((p) => p.id === this.activeStrikerId);
+      if (striker && striker.state === "ACTIVE_UPRIGHT") {
+        striker.state = "ELIMINATED_FALLEN";
+        striker.tiltDeg = 85;
+        this.lastEvents.push(`${striker.id} exited to bowl after strike!`);
+      }
+    }
     this.activeStrikerId = null;
     const wAlive = this.pieces.some((p) => p.owner === "w" && p.state === "ACTIVE_UPRIGHT");
     const bAlive = this.pieces.some((p) => p.owner === "b" && p.state === "ACTIVE_UPRIGHT");

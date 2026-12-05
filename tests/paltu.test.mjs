@@ -73,7 +73,7 @@ test("Physics Chess: pull-back strike, cancel, topple, and <=10 revive cap", () 
   assert.equal(blocked.error, "revive_cap_reached_max_10");
 });
 
-test("Physics Chess: clear-shot enemy topples on hit (never striker) regardless of color", () => {
+test("Physics Chess: clear-shot enemy topples AND striker exits to bowl after strike", () => {
   const pg = new PhysicsChessEngine();
   // Remove front pawns so wQ has an open lane straight into bQ
   pg.pieces = pg.pieces.filter((p) => p.id === "wQ_7_3" || p.id === "bQ_0_3" || p.id === "wK_7_4" || p.id === "bK_0_4");
@@ -83,5 +83,5 @@ test("Physics Chess: clear-shot enemy topples on hit (never striker) regardless 
   const bQ = pg.pieces.find((p) => p.id === "bQ_0_3");
   const wQ = pg.pieces.find((p) => p.id === "wQ_7_3");
   assert.equal(bQ.state !== "ACTIVE_UPRIGHT", true, "Black Queen must fall when struck!");
-  assert.equal(wQ.state, "ACTIVE_UPRIGHT", "White striker must stay upright!");
+  assert.equal(wQ.state !== "ACTIVE_UPRIGHT", true, "Striker also exits to bowl after strike!");
 });
