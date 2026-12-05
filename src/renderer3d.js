@@ -180,6 +180,7 @@ export class Paltu3DRenderer {
       this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
       this.controls.enableRotate = true;
       this.controls.enableZoom = true;
+      this.controls.enablePan = false;
       this.controls.touches = { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_ROTATE };
       this.controls.target.set(0, 0, 0);
       this.controls.update();
@@ -298,85 +299,60 @@ export class Paltu3DRenderer {
     const isWhite = side === "w";
     const root = new T.Group();
     if (isWhite) {
-      root.position.set(0, -2.15, 6.75);
-      root.rotation.y = Math.PI; // Face toward board (-Z)
+      root.position.set(0, -2.05, 6.65);
+      root.rotation.y = Math.PI; // Facing board (-Z)
     } else {
-      root.position.set(0, -2.15, -6.75); // Face toward board (+Z)
+      root.position.set(0, -2.05, -6.65); // Facing board (+Z)
     }
 
     const outfitCol = isWhite ? (this.cosmetics.p1Outfit || "#1e3a8a") : (this.cosmetics.p2Outfit || "#7f1d1d");
     const trimCol = isWhite ? (this.cosmetics.p1Trim || "#facc15") : (this.cosmetics.p2Trim || "#38bdf8");
     const skinCol = isWhite ? (this.cosmetics.p1Skin || "#e0a982") : (this.cosmetics.p2Skin || "#b87a52");
 
-    const jacketMat = new T.MeshStandardMaterial({ color: outfitCol, roughness: 0.52 });
-    const shirtMat = new T.MeshStandardMaterial({ color: trimCol, roughness: 0.35, metalness: 0.3 });
-    const skinMat = new T.MeshStandardMaterial({ color: skinCol, roughness: 0.55 });
-    const hairMat = new T.MeshStandardMaterial({ color: isWhite ? 0x271911 : 0x111827, roughness: 0.72 });
-    const pantMat = new T.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
-
-    for (const lx of [-0.36, 0.36]) {
-      const thigh = new T.Mesh(new T.CylinderGeometry(0.22, 0.19, 1.35, 12), pantMat);
-      thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(lx, 0.08, 0.55);
-      root.add(thigh);
+    if (this.humanTemplate) {
+      const clone = this.humanTemplate.clone(true);
+      clone.scale.setScalar(1.42);
+      // Orient Blender +Y forward to Three.js +Z forward (glTF exports Blender +Y -> -Z, so rotate Y PI!)
+      clone.rotation.y = Math.PI;
+      clone.traverse((o) => {
+        if (o.isMesh && o.material) {
+          o.material = o.material.clone();
+          const mn = (o.material.name || "").toLowerCase();
+          if (mn.includes("suit")) o.material.color.set(outfitCol);
+          else if (mn.includes("trim")) o.material.color.set(trimCol);
+          else if (mn.includes("skin")) o.material.color.set(skinCol);
+        }
+      });
+      root.add(clone);
+      const bodyPivot = clone.getObjectByName("BodyPivot") || clone;
+      const headPivot = clone.getObjectByName("HeadPivot") || clone;
+      const shoulder = clone.getObjectByName("R_Shoulder") || clone;
+      const elbow = clone.getObjectByName("R_Elbow") || clone;
+      const hand = clone.getObjectByName("R_Hand") || clone;
+      return {
+        root, bodyPivot, headPivot, shoulder, elbow, hand,
+        isGLB: true, anim: null, phase: isWhite ? 0 : 1.7
+      };
     }
 
+    // Fallback if GLB not yet loaded
     const bodyPivot = new T.Group();
-    bodyPivot.position.set(0, 0.2, 0);
     root.add(bodyPivot);
-
-    const torso = new T.Mesh(new T.CylinderGeometry(0.54, 0.46, 1.65, 16), jacketMat);
-    torso.position.set(0, 0.9, 0);
-    torso.scale.set(1.18, 1, 0.72);
-    torso.castShadow = true;
-    bodyPivot.add(torso);
-
-    const collar = new T.Mesh(new T.TorusGeometry(0.26, 0.06, 8, 16), shirtMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.set(0, 1.72, 0.06);
-    bodyPivot.add(collar);
-
-    const headPivot = new T.Group();
-    headPivot.position.set(0, 2.08, 0.05);
-    const head = new T.Mesh(new T.SphereGeometry(0.38, 18, 18), skinMat);
-    head.castShadow = true;
-    const hair = new T.Mesh(new T.SphereGeometry(0.40, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-    hair.position.set(0, 0.04, -0.02);
-    hair.rotation.x = -0.18;
-    headPivot.add(head, hair);
-    for (const ex of [-0.13, 0.13]) {
-      const eye = new T.Mesh(new T.SphereGeometry(0.04, 8, 8), new T.MeshBasicMaterial({ color: isCyber ? 0x38bdf8 : 0x111827 }));
-      eye.position.set(ex, 0.02, 0.35);
-      headPivot.add(eye);
-    }
-    headPivot.rotation.x = 0.24;
-    bodyPivot.add(headPivot);
-
-    const leftArm = new T.Mesh(new T.CylinderGeometry(0.14, 0.12, 1.35, 10), jacketMat);
-    leftArm.position.set(-0.76, 1.05, 0.32);
-    leftArm.rotation.x = -0.58;
-    leftArm.rotation.z = -0.15;
-    bodyPivot.add(leftArm);
-
-    const armPivot = new T.Group();
-    armPivot.position.set(0.74, 1.52, 0.08);
-    const upperArm = new T.Mesh(new T.CylinderGeometry(0.14, 0.11, 1.55, 10), jacketMat);
-    upperArm.position.set(0, -0.58, 0.35);
-    upperArm.rotation.x = -0.68;
-    const hand = new T.Mesh(new T.SphereGeometry(0.15, 12, 12), skinMat);
-    hand.position.set(0, -1.08, 0.92);
-    armPivot.add(upperArm, hand);
-    bodyPivot.add(armPivot);
-
-    return { root, bodyPivot, headPivot, armPivot, reachUntil: 0, targetYaw: 0, phase: isWhite ? 0 : 1.7 };
+    return { root, bodyPivot, headPivot: bodyPivot, shoulder: bodyPivot, elbow: bodyPivot, hand: bodyPivot, isGLB: false, anim: null, phase: 0 };
   }
 
-  triggerPlayerReach(side, worldX = 0, worldZ = 0) {
+  triggerPlayerMoveHand(side, fromX, fromZ, toX, toZ, targetSquareKey = null) {
     const av = this.playerAvatars?.[side];
     if (!av) return;
-    av.reachUntil = performance.now() + 720;
-    const dirSign = side === "w" ? 1 : -1;
-    av.targetYaw = Math.max(-0.55, Math.min(0.55, dirSign * worldX * 0.11));
+    av.anim = {
+      start: performance.now(),
+      dur: 760,
+      fromX, fromZ, toX, toZ,
+      targetSquareKey
+    };
+  }
+  triggerPlayerReach(side, worldX = 0, worldZ = 0) {
+    this.triggerPlayerMoveHand(side, worldX * 0.6, worldZ * 0.6, worldX, worldZ, null);
   }
   triggerOpponentReach(worldX = 0, worldZ = 0) { this.triggerPlayerReach("b", worldX, worldZ); }
 
@@ -406,6 +382,138 @@ export class Paltu3DRenderer {
     return g;
   }
 
+
+  buildArchitecture(env) {
+    const T = this.THREE;
+    if (this.cosmetics.tableProp === "minimal") return;
+    const id = env?.id || "warm_studio";
+    const wallWood = new T.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.72 });
+    const wainscot = new T.MeshStandardMaterial({ color: 0x24140c, roughness: 0.65 });
+    const stoneMat = new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+    const marbleMat = new T.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.08 });
+    const goldMat = new T.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.82 });
+    const leafMat = new T.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
+    const potMat = new T.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.65 });
+
+    const addPlant = (px, pz) => {
+      const pot = new T.Mesh(new T.CylinderGeometry(0.55, 0.38, 0.9, 14), potMat);
+      pot.position.set(px, -3.85, pz);
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.08, 0.12, 1.4, 8), wallWood);
+      trunk.position.set(px, -2.85, pz);
+      this.backdropGroup.add(pot, trunk);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = new T.Mesh(new T.SphereGeometry(0.46, 10, 8), leafMat);
+        leaf.scale.set(1.2, 0.55, 0.8);
+        leaf.position.set(px + Math.cos(a) * 0.45, -2.1 + (i % 2) * 0.25, pz + Math.sin(a) * 0.45);
+        this.backdropGroup.add(leaf);
+      }
+    };
+
+    if (id === "warm_studio") {
+      // Cozy Room Walls (Back + Left + Right so user sees real room interior while orbiting!)
+      const backWall = new T.Mesh(new T.BoxGeometry(30, 14, 0.4), wallWood);
+      backWall.position.set(0, 2.5, -13.5);
+      const leftWall = new T.Mesh(new T.BoxGeometry(0.4, 14, 28), wallWood);
+      leftWall.position.set(-15.0, 2.5, 0);
+      const rightWall = new T.Mesh(new T.BoxGeometry(0.4, 14, 28), wallWood);
+      rightWall.position.set(15.0, 2.5, 0);
+      // Lower Wainscoting Trim
+      const trimB = new T.Mesh(new T.BoxGeometry(30, 3.2, 0.52), wainscot);
+      trimB.position.set(0, -2.7, -13.45);
+      this.backdropGroup.add(backWall, leftWall, rightWall, trimB);
+
+      // Glowing Night Window on Back-Left Wall
+      const winFrame = new T.Mesh(new T.BoxGeometry(5.6, 5.2, 0.25), wainscot);
+      winFrame.position.set(-6.5, 3.2, -13.2);
+      const winGlass = new T.Mesh(new T.PlaneGeometry(5.0, 4.6), new T.MeshBasicMaterial({ color: 0x1e3a5f }));
+      winGlass.position.set(-6.5, 3.2, -13.06);
+      const moon = new T.Mesh(new T.CircleGeometry(0.55, 20), new T.MeshBasicMaterial({ color: 0xfef08a }));
+      moon.position.set(-5.2, 4.3, -13.04);
+      this.backdropGroup.add(winFrame, winGlass, moon);
+
+      // Tall Bookshelf with Colorful Books on Back-Right Wall
+      const shelf = new T.Mesh(new T.BoxGeometry(5.2, 7.6, 1.1), wainscot);
+      shelf.position.set(6.5, -0.4, -12.7);
+      this.backdropGroup.add(shelf);
+      const bookCols = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xf97316];
+      for (let row = 0; row < 4; row++) {
+        const sy = -2.4 + row * 1.45;
+        for (let b = 0; b < 8; b++) {
+          const bk = new T.Mesh(
+            new T.BoxGeometry(0.32, 0.95 + (b % 3) * 0.12, 0.72),
+            new T.MeshStandardMaterial({ color: bookCols[(row + b) % bookCols.length], roughness: 0.65 })
+          );
+          bk.position.set(4.5 + b * 0.55, sy, -12.35);
+          this.backdropGroup.add(bk);
+        }
+      }
+      // Warm Glowing Wall Lamp Sconces + Potted Corner Plants
+      for (const sx of [-11.5, 11.5]) {
+        const sconce = new T.Mesh(new T.SphereGeometry(0.35, 12, 12), new T.MeshBasicMaterial({ color: 0xfde68a }));
+        sconce.position.set(sx, 3.5, -13.0);
+        this.backdropGroup.add(sconce);
+      }
+      addPlant(-12.5, -11.2);
+      addPlant(12.5, -11.2);
+    } else if (id === "royal_hall") {
+      // Grand Palace Hall: Marble Columns, Golden Capitals, Wall Arches & Overhead Chandelier!
+      const palaceWall = new T.Mesh(new T.BoxGeometry(34, 16, 0.5), new T.MeshStandardMaterial({ color: 0x31102f, roughness: 0.65 }));
+      palaceWall.position.set(0, 3.5, -14.5);
+      this.backdropGroup.add(palaceWall);
+      for (const [cx, cz] of [[-12, -12], [-4, -13], [4, -13], [12, -12], [-13, 0], [13, 0]]) {
+        const col = new T.Mesh(new T.CylinderGeometry(0.58, 0.68, 12.5, 20), marbleMat);
+        col.position.set(cx, 1.8, cz);
+        const cap = new T.Mesh(new T.BoxGeometry(1.6, 0.45, 1.6), goldMat);
+        cap.position.set(cx, 8.0, cz);
+        const base = new T.Mesh(new T.BoxGeometry(1.6, 0.45, 1.6), goldMat);
+        base.position.set(cx, -4.1, cz);
+        this.backdropGroup.add(col, cap, base);
+      }
+      // Royal Hanging Chandelier Ring above center!
+      const chandRing = new T.Mesh(new T.TorusGeometry(2.8, 0.12, 12, 32), goldMat);
+      chandRing.rotation.x = Math.PI / 2;
+      chandRing.position.set(0, 8.8, 0);
+      this.backdropGroup.add(chandRing);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const bulb = new T.Mesh(new T.SphereGeometry(0.22, 10, 10), new T.MeshBasicMaterial({ color: 0xfef08a }));
+        bulb.position.set(Math.cos(a) * 2.8, 9.0, Math.sin(a) * 2.8);
+        this.backdropGroup.add(bulb);
+      }
+      addPlant(-10.5, 8.5);
+      addPlant(10.5, 8.5);
+    } else if (id === "emerald_garden") {
+      // Open Rooftop Garden Terrace: Stone Balustrade Railings + Terrace Trees + String Lights!
+      for (const [rx, rz, rw, rd] of [[0, -12.5, 26, 0.45], [-13, 0, 0.45, 25], [13, 0, 0.45, 25]]) {
+        const rail = new T.Mesh(new T.BoxGeometry(rw, 0.3, rd), stoneMat);
+        rail.position.set(rx, -1.8, rz);
+        const curb = new T.Mesh(new T.BoxGeometry(rw, 0.7, rd), stoneMat);
+        curb.position.set(rx, -3.95, rz);
+        this.backdropGroup.add(rail, curb);
+      }
+      for (let x = -11; x <= 11; x += 2.75) {
+        const bal = new T.Mesh(new T.CylinderGeometry(0.14, 0.16, 1.9, 10), stoneMat);
+        bal.position.set(x, -2.8, -12.5);
+        this.backdropGroup.add(bal);
+      }
+      // Warm Bistro String Lights across Terrace!
+      for (let i = -5; i <= 5; i++) {
+        const bulb = new T.Mesh(new T.SphereGeometry(0.18, 10, 10), new T.MeshBasicMaterial({ color: 0xfef08a }));
+        bulb.position.set(i * 2.2, 6.2 - Math.cos(i * 0.25) * 0.6, -11.5);
+        this.backdropGroup.add(bulb);
+      }
+      addPlant(-11.2, -10.5); addPlant(11.2, -10.5);
+      addPlant(-11.2, 9.0); addPlant(11.2, 9.0);
+    } else if (id === "cyber_grid") {
+      // Esports Neon Arena Archways & Pillars
+      const neonBlue = new T.MeshBasicMaterial({ color: 0x38bdf8 });
+      const arch = new T.Mesh(new T.TorusGeometry(11.5, 0.18, 10, 48, Math.PI), neonBlue);
+      arch.position.set(0, -1.5, -11.5);
+      this.backdropGroup.add(arch);
+    }
+  }
+
   buildRoomProps(env, propMode) {
     const T = this.THREE;
     if (propMode === "minimal") return;
@@ -432,10 +540,10 @@ export class Paltu3DRenderer {
 
     // 1. Luxury Chess Table Slab + Trim + 4 Legs + Room Floor & Rug
     const tableTop = new T.Mesh(new T.BoxGeometry(15.4, 0.36, 11.4), tableWood);
-    tableTop.position.set(0, -0.54, 0);
+    tableTop.position.set(0, -0.58, 0);
     tableTop.receiveShadow = true; tableTop.castShadow = true;
     const tableTrim = new T.Mesh(new T.BoxGeometry(15.56, 0.10, 11.56), brassMat);
-    tableTrim.position.set(0, -0.54, 0);
+    tableTrim.position.set(0, -0.58, 0);
     this.backdropGroup.add(tableTop, tableTrim);
 
     for (const [lx, lz] of [[-6.8, -4.9], [6.8, -4.9], [-6.8, 4.9], [6.8, 4.9]]) {
@@ -558,6 +666,7 @@ export class Paltu3DRenderer {
   rebuildBackdrop(env, customBg, customFloor) {
     if (!this.backdropGroup) return;
     const T = this.THREE;
+    this.curEnv = env;
     this.backdropGroup.clear();
     const bgHex = env.id === "custom" ? customBg : env.bg;
     const topHex = env.id === "custom" ? customFloor : env.top;
@@ -594,7 +703,7 @@ export class Paltu3DRenderer {
     // Optional Cyber Grid
     if (env.grid) {
       const grid = new T.GridHelper(34, 34, env.accent, 0x1e293b);
-      grid.position.y = -0.345;
+      grid.position.y = -4.24;
       this.backdropGroup.add(grid);
     }
 
@@ -616,6 +725,7 @@ export class Paltu3DRenderer {
     );
     this.backdropGroup.add(pts);
     this.buildRoomProps(env, this.cosmetics.tableProp || 'lounge');
+    this.buildArchitecture(env);
   }
 
   applyCosmetics(cfg) {
@@ -651,6 +761,66 @@ export class Paltu3DRenderer {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     const loop = () => {
       if (!this.ready) return;
+      if (this.controls) {
+        this.controls.autoRotate = this.autoRotate;
+        this.controls.autoRotateSpeed = 1.4;
+      if (this.playerAvatars) {
+        const now = performance.now();
+        for (const side of ["w", "b"]) {
+          const av = this.playerAvatars[side];
+          if (!av || !av.isGLB) continue;
+          const t = now * 0.002 + av.phase;
+          let lean = Math.sin(t) * 0.02;
+          let shPitch = 0.05;
+          let shYaw = 0;
+          let elPitch = 0.15;
+          let headYaw = Math.sin(t * 0.6) * 0.06;
+
+          if (av.anim) {
+            const p = (now - av.anim.start) / av.anim.dur;
+            if (p >= 1) {
+              av.anim = null;
+            } else {
+              // 3-phase human chess move: 0..0.3 reach source, 0.3..0.75 carry piece from->to, 0.75..1.0 retract!
+              const dirSign = side === "w" ? 1 : -1;
+              let wx = av.anim.toX, wz = av.anim.toZ, reachAmt = 1;
+              if (p < 0.3) {
+                const k = p / 0.3;
+                wx = av.anim.fromX; wz = av.anim.fromZ;
+                reachAmt = Math.sin(k * Math.PI * 0.5);
+              } else if (p < 0.75) {
+                const k = (p - 0.3) / 0.45;
+                wx = av.anim.fromX + (av.anim.toX - av.anim.fromX) * k;
+                wz = av.anim.fromZ + (av.anim.toZ - av.anim.fromZ) * k;
+                reachAmt = 1.0;
+                // Visually glide & lift the target piece mesh underneath the hand!
+                if (av.anim.targetSquareKey) {
+                  const pm = this.pieceMeshes.find((m) => m.userData.sqKey === av.anim.targetSquareKey);
+                  if (pm) {
+                    pm.position.set(wx, Math.sin(k * Math.PI) * 0.45, wz);
+                  }
+                }
+              } else {
+                const k = 1 - (p - 0.75) / 0.25;
+                wx = av.anim.toX; wz = av.anim.toZ;
+                reachAmt = k;
+              }
+              const depthReach = Math.max(0.25, Math.min(1.15, (6.5 - dirSign * wz) / 9.0));
+              lean = (0.28 + depthReach * 0.22) * reachAmt;
+              shPitch = -(0.55 + depthReach * 0.65) * reachAmt;
+              shYaw = Math.max(-0.55, Math.min(0.55, dirSign * wx * 0.12)) * reachAmt;
+              elPitch = (0.35 + (1 - depthReach) * 0.35) * reachAmt;
+              headYaw = shYaw * 0.5;
+            }
+          }
+          // Blender Z-up -> glTF rotation axes
+          av.bodyPivot.rotation.x += (-lean - av.bodyPivot.rotation.x) * 0.2;
+          av.shoulder.rotation.x += (-shPitch - av.shoulder.rotation.x) * 0.22;
+          av.shoulder.rotation.z += (shYaw - av.shoulder.rotation.z) * 0.22;
+          av.elbow.rotation.x += (-elPitch - av.elbow.rotation.x) * 0.22;
+          av.headPivot.rotation.z += (headYaw - av.headPivot.rotation.z) * 0.15;
+        }
+      }
       if (this.controls) {
         this.controls.autoRotate = this.autoRotate;
         this.controls.autoRotateSpeed = 1.4;
@@ -711,16 +881,24 @@ export class Paltu3DRenderer {
     if (!this.camera) return;
     const zSign = flipped ? -1 : 1;
     if (preset === "top") {
-      this.camera.position.set(0, 15.8, 0.45 * zSign);
+      this.camera.position.set(0, 14.8, 0.08 * zSign);
     } else if (preset === "pov") {
-      this.camera.position.set(0, 5.2, 8.8 * zSign);
+      this.camera.position.set(0, 5.6, 9.4 * zSign);
     } else if (preset === "side") {
-      this.camera.position.set(12.6 * zSign, 8.2, 0);
+      this.camera.position.set(12.2 * zSign, 7.8, 0);
     } else {
       this.camera.position.set(0, 12.2, 11.2 * zSign);
     }
-    if (this.controls) { this.controls.target.set(0, 0, 0); this.controls.update(); }
-    else this.camera.lookAt(0, 0, 0);
+    if (this.controls) {
+      const prevDamp = this.controls.enableDamping;
+      this.controls.enableDamping = false;
+      this.controls.target.set(0, 0, 0);
+      this.camera.lookAt(0, 0, 0);
+      this.controls.update();
+      this.controls.enableDamping = prevDamp;
+    } else {
+      this.camera.lookAt(0, 0, 0);
+    }
   }
   zoomStep(scale = 0.85) {
     if (!this.camera) return;
