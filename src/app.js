@@ -93,10 +93,17 @@ function toggleOrbitLock() {
   syncOrbitUI();
 }
 
+function syncFullscreenHUD() {
+  const on = document.body.classList.contains("is-fs");
+  const onBoard = activeMode === "real" || activeMode === "physics";
+  document.body.classList.toggle("fs-board-active", on && onBoard);
+  $("btn-fs-global-exit")?.classList.toggle("hidden", !(on && !onBoard));
+  $("fs-hud-real")?.classList.toggle("hidden", !(on && activeMode === "real"));
+  $("fs-hud-phys")?.classList.toggle("hidden", !(on && activeMode === "physics"));
+}
 function setFullscreenState(on) {
   document.body.classList.toggle("is-fs", on);
-  $("fs-hud-real")?.classList.toggle("hidden", !on);
-  $("fs-hud-phys")?.classList.toggle("hidden", !on);
+  syncFullscreenHUD();
   setTimeout(() => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); }, 80);
 }
 
@@ -128,6 +135,7 @@ async function setMode(mode) {
   }
   document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nav") === mode));
   $("btn-view-mode").classList.toggle("hidden", mode !== "real" && mode !== "physics");
+  syncFullscreenHUD();
   if (mode === "home" && !hero3D) initShowcase3D("hero-3d-host", (r) => { hero3D = r; });
   if (mode === "studio") { if (!studio3D) await initShowcase3D("studio-3d-host", (r) => { studio3D = r; }); renderStudio(); }
   if (mode === "profile") renderProfile();
@@ -558,6 +566,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btn-fullscreen")?.addEventListener("click", toggleFullscreen);
   $("btn-exit-fs-real")?.addEventListener("click", toggleFullscreen);
   $("btn-exit-fs-phys")?.addEventListener("click", toggleFullscreen);
+  $("btn-fs-global-exit")?.addEventListener("click", toggleFullscreen);
   $("btn-real-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-phys-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-fs-real-orbit")?.addEventListener("click", toggleOrbitLock);

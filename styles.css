@@ -199,12 +199,13 @@ canvas#phys-canvas { width: 100%; height: 100%; display: block; touch-action: no
 .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
 
 /* Fullscreen Mode */
-body.is-fs { overflow: hidden; }
-body.is-fs .topbar, body.is-fs .nav-tabs, body.is-fs .status-bar, body.is-fs .side-col { display: none !important; }
-body.is-fs .shell { max-width: 100vw; padding: 0; }
-body.is-fs .play-layout { display: block; }
-body.is-fs .board-col { max-width: 100vw; width: 100vw; height: 100dvh; }
-body.is-fs .board-wrap { width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; border: none; }
+body.is-fs.fs-board-active { overflow: hidden; }
+body.is-fs.fs-board-active .topbar, body.is-fs.fs-board-active .nav-tabs, body.is-fs.fs-board-active .status-bar, body.is-fs.fs-board-active .side-col { display: none !important; }
+body.is-fs.fs-board-active .shell { max-width: 100vw; padding: 0; }
+body.is-fs.fs-board-active .play-layout { display: block; }
+body.is-fs.fs-board-active .board-col { max-width: 100vw; width: 100vw; height: 100dvh; }
+body.is-fs.fs-board-active .board-wrap { width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; border: none; }
+body.is-fs:not(.fs-board-active) .topbar { display: none !important; }
 .fs-hud { position: absolute; top: 12px; right: 12px; z-index: 45; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .fs-pill {
   background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid #38bdf8;
