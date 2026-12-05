@@ -18,7 +18,7 @@ const I18N = {
   en: {
     subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
     realTitle: "Real Chess 3D", realDesc: "Classic board & full rules: castling, en passant, promotion choice, checkmate & replay. Drag to orbit 3D!",
-    physTitle: "PALTU Chess 3D", physDesc: "Flick 3D pieces to smash & knock opponents straight into the side Bowl! Realistic 3D orbit, 10 revives & recording.",
+    physTitle: "PALTU Chess 3D", physDesc: "Flick 3D pieces to smash & knock opponents straight into their Box! Realistic 3D orbit, 10 revives & recording.",
     playReal: "Play Real Chess", playPhys: "Play PALTU Chess", back: "← Modes",
     whiteTurn: "White's Turn", blackTurn: "Black's Turn", reset: "New", flip: "Flip",
     physHint: "Drag your upright piece backward to flick & strike! Drag empty space to orbit 3D view.",
