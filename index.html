@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PALTU Chess — 3D Real &amp; Physics Chess</title>
-  <meta name="description" content="PALTU Chess: 3D Real Chess & 3D Physics Chess with toppling, 10-revive cap, replay & video recording.">
+  <title>PALTU Chess — 3D Real &amp; Physics Chess (PC • Tablet • Mobile)</title>
+  <meta name="description" content="PALTU Chess: Playable on PC, Tablet & Mobile. 3D Real Chess & Carrom-style 3D Physics Chess with Fallen Bowl, 10-Revive Cap, Replay & Recording.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">♟️ PALTU Chess <span class="badge real">3D</span></div>
+      <div class="brand">♟️ PALTU Chess <span class="badge phys">3D • PC/Tab/Mobile</span></div>
       <div class="pill-row">
         <button id="btn-home" class="btn hidden">← Modes</button>
         <button id="btn-view-mode" class="btn hidden" title="Toggle 3D / 2D">3D</button>
@@ -23,61 +23,76 @@
     <section id="view-home">
       <div class="home-hero">
         <h1>PALTU Chess</h1>
-        <p id="hero-sub">3D Real Chess &amp; 3D Physics Chess • Mobile-first • ₹0</p>
+        <p id="hero-sub">3D Real Chess &amp; 3D Physics Chess • PC, Tablet &amp; Mobile • ₹0</p>
       </div>
       <div class="mode-grid">
         <div class="mode-card real">
           <div class="mode-title"><span id="card-real-title">Real Chess 3D</span><span class="badge real">STANDARD 3D</span></div>
-          <p id="card-real-desc" class="hint">3D Staunton board with full rules: castling, en passant, promotion choice, checkmate &amp; replay.</p>
+          <p id="card-real-desc" class="hint">Classic board &amp; full chess rules: castling, en passant, promotion choice, checkmate &amp; replay.</p>
           <button id="btn-play-real" class="btn primary-real">Play Real Chess</button>
         </div>
         <div class="mode-card phys">
-          <div class="mode-title"><span id="card-phys-title">Physics Chess 3D</span><span class="badge phys">STRIKE &amp; TOPPLE 3D</span></div>
-          <p id="card-phys-desc" class="hint">Pull back 3D pieces to aim &amp; strike! 3D topple collisions, 10 revives, replay &amp; video recording.</p>
+          <div class="mode-title"><span id="card-phys-title">Physics Chess 3D</span><span class="badge phys">FLICK &amp; TOPPLE 3D</span></div>
+          <p id="card-phys-desc" class="hint">Pull back &amp; flick 3D pieces to smash &amp; topple opponents! Fallen Bowl, 10 revives, replay &amp; recording.</p>
           <button id="btn-play-phys" class="btn primary-phys">Play Physics Chess</button>
         </div>
       </div>
     </section>
 
     <section id="view-real" class="hidden">
-      <div class="status-bar">
-        <strong id="real-status">White's Turn</strong>
-        <div class="pill-row">
-          <button id="btn-real-flip" class="btn">Flip</button>
-          <button id="btn-real-replay" class="btn">▶ Replay</button>
-          <button id="btn-real-reset" class="btn">New</button>
+      <div class="play-layout">
+        <div class="board-col">
+          <div class="status-bar">
+            <strong id="real-status">White's Turn</strong>
+            <div class="pill-row">
+              <button id="btn-real-flip" class="btn">Flip</button>
+              <button id="btn-real-replay" class="btn">▶ Replay</button>
+              <button id="btn-real-reset" class="btn">New</button>
+            </div>
+          </div>
+          <div class="board-wrap">
+            <div id="real-3d-host" class="three-host"></div>
+            <div id="real-grid" class="real-grid hidden"></div>
+          </div>
         </div>
-      </div>
-      <div class="board-wrap">
-        <div id="real-3d-host" class="three-host"></div>
-        <div id="real-grid" class="real-grid hidden"></div>
-      </div>
-      <div class="tray">
-        <div id="real-moves" class="hint">Tap a 3D piece to begin.</div>
+        <div class="side-col">
+          <div class="tray">
+            <strong>Move History</strong>
+            <div id="real-moves" class="hint">Tap or click a 3D piece to begin.</div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="view-physics" class="hidden">
-      <div class="status-bar">
-        <strong id="phys-status">White's Turn • W:16 vs B:16</strong>
-        <div class="pill-row">
-          <button id="btn-phys-rec" class="btn">⏺ Rec</button>
-          <button id="btn-phys-replay" class="btn">▶ Replay</button>
-          <button id="btn-phys-reset" class="btn">New</button>
+      <div class="play-layout">
+        <div class="board-col">
+          <div class="status-bar">
+            <strong id="phys-status">White's Turn • W:16 vs B:16</strong>
+            <div class="pill-row">
+              <button id="btn-phys-rec" class="btn">⏺ Rec</button>
+              <button id="btn-phys-replay" class="btn">▶ Replay</button>
+              <button id="btn-phys-reset" class="btn">New</button>
+            </div>
+          </div>
+          <div class="board-wrap">
+            <div id="phys-3d-host" class="three-host"></div>
+            <canvas id="phys-canvas" class="hidden" width="640" height="640"></canvas>
+          </div>
         </div>
-      </div>
-      <div class="board-wrap">
-        <div id="phys-3d-host" class="three-host"></div>
-        <canvas id="phys-canvas" class="hidden" width="640" height="640"></canvas>
-      </div>
-      <div class="tray">
-        <div id="phys-feed" style="font-weight:600;color:#fdba74;">Ready to strike!</div>
-        <div id="phys-hint" class="hint">Tap your 3D piece → drag BACKWARD to aim &amp; power → release to strike!</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="revive-heading" style="font-size:0.8rem;">Revive (Physics Mode only • max 10/player)</strong>
-          <span id="revive-count" class="badge phys">Left: 10/10</span>
+        <div class="side-col">
+          <div class="tray">
+            <div id="phys-feed" style="font-weight:700;color:#fcd34d;">Ready to flick &amp; strike!</div>
+            <div id="phys-hint" class="hint">Click/touch your 3D piece → pull BACKWARD → release to flick &amp; topple!</div>
+          </div>
+          <div class="tray">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong id="revive-heading" style="font-size:0.84rem;">🏺 Fallen Bowl / Revive (max 10)</strong>
+              <span id="revive-count" class="badge phys">Left: 10/10</span>
+            </div>
+            <div id="revive-list" class="bowl-box"></div>
+          </div>
         </div>
-        <div id="revive-list" class="revive-grid"></div>
       </div>
     </section>
   </div>

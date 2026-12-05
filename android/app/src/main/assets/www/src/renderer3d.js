@@ -51,7 +51,7 @@ export class Paltu3DRenderer {
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new T.Scene();
-    this.scene.background = new T.Color(0x0b1020);
+    this.scene.background = new T.Color(0x241f1c);
 
     this.camera = new T.PerspectiveCamera(42, w / h, 0.1, 100);
     this.setCameraOrientation(false);
@@ -72,7 +72,7 @@ export class Paltu3DRenderer {
 
     // Outer wooden/slate board frame
     const frameGeo = new T.BoxGeometry(8.6, 0.36, 8.6);
-    const frameMat = new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.15 });
+    const frameMat = new T.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.55, metalness: 0.15 });
     const frame = new T.Mesh(frameGeo, frameMat);
     frame.position.y = -0.22;
     frame.receiveShadow = true;
@@ -84,7 +84,7 @@ export class Paltu3DRenderer {
       for (let c = 0; c < 8; c++) {
         const isLight = (r + c) % 2 === 0;
         const mat = new T.MeshStandardMaterial({
-          color: isLight ? 0xe2e8f0 : 0x334155,
+          color: isLight ? 0xf5f5f4 : 0x1c1917,
           roughness: 0.6
         });
         const sq = new T.Mesh(sqGeo, mat);
@@ -110,7 +110,7 @@ export class Paltu3DRenderer {
     if (!this.ready) return;
     for (const sq of this.squareMeshes) {
       const { isLight } = sq.userData;
-      sq.material.color.setHex(hc ? (isLight ? 0xffffff : 0x18181b) : (isLight ? 0xe2e8f0 : 0x334155));
+      sq.material.color.setHex(hc ? (isLight ? 0xffffff : 0x18181b) : (isLight ? 0xf5f5f4 : 0x1c1917));
     }
     this.render();
   }
@@ -138,7 +138,7 @@ export class Paltu3DRenderer {
     const T = this.THREE;
     const group = new T.Group();
     const mat = new T.MeshStandardMaterial({
-      color: owner === "w" ? 0xf8fafc : 0x111827,
+      color: owner === "w" ? 0xfef3c7 : 0x18181b,
       roughness: owner === "w" ? 0.32 : 0.38,
       metalness: owner === "w" ? 0.08 : 0.22
     });
