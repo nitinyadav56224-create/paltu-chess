@@ -165,12 +165,12 @@ export class PhysicsChessEngine {
             const dirX = aHitB ? nx : -nx;
             const dirY = aHitB ? ny : -ny;
 
-            if (target.owner !== hitter.owner && impulseMag >= target.stability * 0.75) {
+            if (target.owner !== hitter.owner && impulseMag >= 18) {
               target.state = "ELIMINATED_FALLEN";
               target.tiltDeg = 85;
               target.hitDirX = dirX;
               target.hitDirY = dirY;
-              target.vx *= 0.3; target.vy *= 0.3;
+              target.vx *= 0.25; target.vy *= 0.25;
               this.lastEvents.push(`TIMBER! ${target.id} knocked down!`);
             } else if (target.owner === hitter.owner && impulseMag >= target.stability * 1.45) {
               // Friendly piece only topples on very heavy chain impact (and never the active striker itself lightly)

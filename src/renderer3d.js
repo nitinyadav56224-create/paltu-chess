@@ -60,8 +60,8 @@ export class Paltu3DRenderer {
     this.scene.background = new T.Color(0x1f1a17);
     this.scene.fog = new T.Fog(0x1f1a17, 22, 42);
 
-    this.camera = new T.PerspectiveCamera(40, w / h, 0.1, 100);
-    this.camera.position.set(0.8, 9.6, 8.2);
+    this.camera = new T.PerspectiveCamera(46, w / h, 0.1, 100);
+    this.camera.position.set(1.0, 10.8, 9.6);
     this.camera.lookAt(0, 0, 0);
 
     // Realistic studio + warm natural lighting
@@ -94,7 +94,7 @@ export class Paltu3DRenderer {
       this.controls.maxDistance = 17.5;
       this.controls.minPolarAngle = 0.25;
       this.controls.maxPolarAngle = Math.PI / 2 - 0.14;
-      this.controls.target.set(0.4, 0, 0);
+      this.controls.target.set(0.65, 0, 0);
       this.controls.update();
     } catch (e) {
       console.warn("OrbitControls failed:", e);
@@ -152,7 +152,7 @@ export class Paltu3DRenderer {
 
     // 3D Black Side Bowl (where knocked-down pieces land off the board!)
     this.bowlGroup = new T.Group();
-    this.bowlGroup.position.set(5.8, -0.35, 0.9);
+    this.bowlGroup.position.set(5.1, -0.35, 0.4);
     const bowlPoints = [
       new T.Vector2(0.0, 0.02),
       new T.Vector2(0.95, 0.04),
@@ -232,9 +232,9 @@ export class Paltu3DRenderer {
     this.flipped = flipped;
     if (!this.camera) return;
     const zSign = flipped ? -1 : 1;
-    this.camera.position.set(0.7 * zSign, 9.6, 8.2 * zSign);
+    this.camera.position.set(1.0 * zSign, 10.8, 9.6 * zSign);
     if (this.controls) {
-      this.controls.target.set(0.3, 0, 0);
+      this.controls.target.set(0.65, 0, 0);
       this.controls.update();
     } else {
       this.camera.lookAt(0, 0, 0);
@@ -404,9 +404,9 @@ export class Paltu3DRenderer {
           const hx = p.hitDirX || 0.7;
           const hy = p.hitDirY || -0.7;
           const endPos = {
-            x: 5.8 + Math.cos(angle) * rad,
+            x: 5.1 + Math.cos(angle) * rad,
             y: -0.14 + Math.floor(bowlSlot / 6) * 0.12,
-            z: 0.9 + Math.sin(angle) * rad
+            z: 0.4 + Math.sin(angle) * rad
           };
           this.bowlTransitions.set(p.id, {
             startPos: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
