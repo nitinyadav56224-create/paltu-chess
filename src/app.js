@@ -102,15 +102,22 @@ function syncPlayerButtons() {
     if (el) el.textContent = txt;
   }
 }
+function applyCosmeticsEverywhere() {
+  saveCosmetics(cosmetics);
+  real3D?.applyCosmetics(cosmetics);
+  phys3D?.applyCosmetics(cosmetics);
+  hero3D?.applyCosmetics(cosmetics); hero3D?.syncRealBoard(realGame.board, null, []);
+  studio3D?.applyCosmetics(cosmetics); studio3D?.syncRealBoard(realGame.board, null, []);
+}
 function togglePlayersVisibility() {
   if (cosmetics.tableProp === "minimal") {
     cosmetics = saveCosmetics({ ...cosmetics, tableProp: "lounge", playerMode: "both" });
   } else {
     cosmetics = saveCosmetics({ ...cosmetics, playerMode: cosmetics.playerMode === "none" ? "both" : "none" });
   }
-  applyCosmeticsToAll();
+  applyCosmeticsEverywhere();
   syncPlayerButtons();
-  renderStudioUI();
+  renderStudio();
 }
 
 
@@ -141,13 +148,8 @@ const roomClient = new OnlineRoomClient(
     } else if (msg.kind === "PHYS_STRIKE") {
       const piece = physGame.pieces.find((p) => p.id === msg.pieceId);
       if (piece && use3D && phys3D?.ready) phys3D.triggerPlayerReach(piece.owner, (piece.x / BOARD_SIZE) * 8 - 4, (piece.y / BOARD_SIZE) * 8 - 4);
-      const res = physGame.applyStrike(msg.pieceId, msg.dragX, msg.dragY);
-      if (res.ok) {
-        sfx.playStrike(0.8);
-        if (res.events.some((e) => e.type === "FALLEN")) sfx.playTopple();
-        $("phys-feed").textContent = res.events.map((e) => e.detail).slice(0, 2).join(" • ") || "Opponent struck!";
-        renderPhysics();
-      }
+      const res = physGame.launchStrike(msg.pieceId, msg.dragX, msg.dragY);
+      if (res.ok) { sfx.playStrike(); startPhysicsAnim(); }
     } else if (msg.kind === "PHYS_REVIVE") {
       const rv = physGame.revivePiece(msg.owner, msg.pieceId);
       if (rv.ok) { sfx.playRevive(); renderPhysics(); }
@@ -216,17 +218,18 @@ function pickBestRealBlackMove() {
 }
 
 function runPhysicsBotTurn() {
-  if (!vsBotMode || physGame.turn !== "b" || physGame.winner) return;
+  if (!vsBotMode || roomClient.connected || physGame.turn !== "b" || physGame.phase !== "READY") return;
   const bAlive = physGame.pieces.filter((p) => p.owner === "b" && p.state === "ACTIVE_UPRIGHT");
   const wAlive = physGame.pieces.filter((p) => p.owner === "w" && p.state === "ACTIVE_UPRIGHT");
   const bFallen = physGame.pieces.filter((p) => p.owner === "b" && p.state !== "ACTIVE_UPRIGHT");
+  const bRevivesLeft = MAX_REVIVES_PER_PLAYER - physGame.revivesUsed.b;
 
-  if (bAlive.length <= 5 && bFallen.length > 0 && physGame.revivesLeft.b > 0) {
+  if (bAlive.length <= 5 && bFallen.length > 0 && bRevivesLeft > 0) {
     const bestFallen = [...bFallen].sort((a, b) => (VALS[b.type] || 1) - (VALS[a.type] || 1))[0];
     const rv = physGame.revivePiece("b", bestFallen.id);
     if (rv.ok) {
       sfx.playRevive();
-      if (use3D && phys3D?.ready) phys3D.triggerOpponentReach((bestFallen.origX / BOARD_SIZE) * 8 - 4, (bestFallen.origY / BOARD_SIZE) * 8 - 4);
+      if (use3D && phys3D?.ready) phys3D.triggerPlayerReach("b", (bestFallen.origX / BOARD_SIZE) * 8 - 4, (bestFallen.origY / BOARD_SIZE) * 8 - 4);
       $("phys-feed").textContent = `Opponent revived ${bestFallen.type}! ♻️`;
       renderPhysics();
       return;
@@ -256,35 +259,31 @@ function runPhysicsBotTurn() {
   const pullDist = Math.min(130, Math.max(70, bestShot.dist * 0.25 + 65));
   const dragX = -(bestShot.dx / bestShot.dist) * pullDist;
   const dragY = -(bestShot.dy / bestShot.dist) * pullDist;
-  if (use3D && phys3D?.ready) phys3D.triggerOpponentReach((bestShot.s.x / BOARD_SIZE) * 8 - 4, (bestShot.s.y / BOARD_SIZE) * 8 - 4);
-  const res = physGame.applyStrike(bestShot.s.id, dragX, dragY);
+  if (use3D && phys3D?.ready) phys3D.triggerPlayerReach("b", (bestShot.s.x / BOARD_SIZE) * 8 - 4, (bestShot.s.y / BOARD_SIZE) * 8 - 4);
+  const res = physGame.launchStrike(bestShot.s.id, dragX, dragY);
   if (res.ok) {
-    sfx.playStrike(0.8);
-    if (res.events.some((e) => e.type === "FALLEN")) sfx.playTopple();
-    $("phys-feed").textContent = res.events.map((e) => e.detail).slice(0, 2).join(" • ") || "Opponent struck!";
-    renderPhysics();
+    sfx.playStrike();
+    startPhysicsAnim();
   }
 }
 
 function scheduleBotIfNeeded() {
-  if (!vsBotMode) return;
+  if (!vsBotMode || roomClient.connected) return;
   if (botTimer) clearTimeout(botTimer);
   if (activeMode === "real" && realGame.turn === "b" && realGame.status !== "checkmate" && realGame.status !== "stalemate") {
     botTimer = setTimeout(() => {
       const mv = pickBestRealBlackMove();
       if (!mv) return;
-      if (use3D && real3D?.ready) real3D.triggerOpponentReach(mv.to[1] - 3.5, mv.to[0] - 3.5);
       const res = realGame.makeMove(mv.from[0], mv.from[1], mv.to[0], mv.to[1], "Q");
       if (res.ok) {
-        if (roomClient.connected) roomClient.send({ kind: "REAL_MOVE", from: realSelected, to: [r, c], promo: "Q" });
-      if (use3D && real3D?.ready) real3D.triggerPlayerReach(realGame.turn === "b" ? "w" : "b", c - 3.5, r - 3.5);
-      if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
+        if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
         else if (res.captured) sfx.playCapture();
         else sfx.playMove();
         renderReal();
+        if (use3D && real3D?.ready) real3D.triggerPlayerMoveHand("b", mv.from[1] - 3.5, mv.from[0] - 3.5, mv.to[1] - 3.5, mv.to[0] - 3.5, `${mv.to[0]}_${mv.to[1]}`);
       }
     }, 650);
-  } else if (activeMode === "physics" && physGame.turn === "b" && !physGame.winner) {
+  } else if (activeMode === "physics" && physGame.turn === "b" && physGame.phase === "READY" && !physGame.winner) {
     botTimer = setTimeout(runPhysicsBotTurn, 850);
   }
 }
@@ -490,17 +489,20 @@ function renderReal() {
 
 function onRealSquareClick(r, c) {
   if (r < 0 || r > 7 || c < 0 || c > 7) return;
+  if (roomClient.connected && realGame.turn !== roomClient.role) return;
   if (realSelected) {
-    const res = realGame.makeMove(realSelected[0], realSelected[1], r, c);
+    const fromSq = [...realSelected];
+    const res = realGame.makeMove(fromSq[0], fromSq[1], r, c);
     if (res.needsPromotion) { pendingPromo = { from: res.from, to: res.to }; $("promo-modal").classList.remove("hidden"); return; }
     if (res.ok) {
+      const mover = realGame.turn === "b" ? "w" : "b";
       realSelected = null;
-      if (roomClient.connected) roomClient.send({ kind: "REAL_MOVE", from: realSelected, to: [r, c], promo: "Q" });
-      if (use3D && real3D?.ready) real3D.triggerPlayerReach(realGame.turn === "b" ? "w" : "b", c - 3.5, r - 3.5);
+      if (roomClient.connected) roomClient.send({ kind: "REAL_MOVE", from: fromSq, to: [r, c], promo: "Q" });
       if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
       else if (res.captured) sfx.playCapture();
       else sfx.playMove();
       renderReal();
+      if (use3D && real3D?.ready) real3D.triggerPlayerMoveHand(mover, fromSq[1] - 3.5, fromSq[0] - 3.5, c - 3.5, r - 3.5, `${r}_${c}`);
       scheduleBotIfNeeded();
       return;
     }
@@ -612,6 +614,7 @@ function startPhysicsAnim() {
     if (nowFallen > prevFallen) { sfx.playTopple(); prevFallen = nowFallen; }
     renderPhysics();
     if (!res.settled && physGame.phase === "SIMULATING") animHandle = requestAnimationFrame(tick);
+    else scheduleBotIfNeeded();
   };
   animHandle = requestAnimationFrame(tick);
 }
@@ -710,8 +713,14 @@ function setupInputs() {
     const pullDx = dragState.curX - (piece?.x ?? dragState.startX);
     const pullDy = dragState.curY - (piece?.y ?? dragState.startY);
     dragState = null;
+    if (!piece) return;
+    if (roomClient.connected && physGame.turn !== roomClient.role) { renderPhysics(); return; }
     const res = physGame.launchStrike(piece.id, pullDx, pullDy);
-    if (res.ok) { sfx.playStrike(); startPhysicsAnim(); }
+    if (res.ok) {
+      if (roomClient.connected) roomClient.send({ kind: "PHYS_STRIKE", pieceId: piece.id, dragX: pullDx, dragY: pullDy });
+      if (use3D && phys3D?.ready) phys3D.triggerPlayerReach(piece.owner, (piece.x / BOARD_SIZE) * 8 - 4, (piece.y / BOARD_SIZE) * 8 - 4);
+      sfx.playStrike(); startPhysicsAnim();
+    }
     else renderPhysics();
   };
 

@@ -100,6 +100,13 @@ export class Paltu3DRenderer {
           console.warn(`GLB ${sym} fallback:`, err);
         }
       }));
+      try {
+        const hg = await loader.loadAsync("/models/player_human.glb");
+        this.humanTemplate = hg.scene;
+        this.humanTemplate.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      } catch (err) {
+        console.warn("Human GLB fallback:", err);
+      }
     } catch (e) {
       console.warn("GLTFLoader unavailable:", e);
     }
