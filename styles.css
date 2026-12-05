@@ -16,11 +16,11 @@ body {
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
 .pill-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-button.btn {
+button.btn, a.btn {
   background: #2c2521; color: var(--text); border: 1px solid #44403c;
   border-radius: 10px; padding: 7px 12px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
 }
-button.btn:hover { border-color: #78716c; }
+button.btn:hover, a.btn:hover { border-color: #78716c; }
 button.btn.primary-real { background: #0284c7; border-color: #38bdf8; color: #fff; }
 button.btn.primary-phys { background: #d97706; border-color: #fbbf24; color: #fff; }
 button.btn.rec-on { background: #dc2626; border-color: #f87171; color: #fff; }
@@ -87,3 +87,5 @@ canvas#phys-canvas { width: 100%; height: 100%; display: block; touch-action: no
 .modal { background: var(--card); border: 1px solid #57534e; border-radius: 16px; padding: 18px; width: 88%; max-width: 340px; text-align: center; }
 .hidden { display: none !important; }
 .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }

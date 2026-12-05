@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>PALTU Chess — 3D Real &amp; Physics Chess (PC • Tablet • Mobile)</title>
   <meta name="description" content="PALTU Chess: Playable on PC, Tablet & Mobile. 3D Real Chess & Carrom-style 3D Physics Chess with Fallen Bowl, 10-Revive Cap, Replay & Recording.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0369a1">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,7 +26,7 @@
     <section id="view-home">
       <div class="home-hero">
         <h1>PALTU Chess</h1>
-        <p id="hero-sub">3D Real Chess &amp; 3D Physics Chess • PC, Tablet &amp; Mobile • ₹0</p>
+        <p id="hero-sub">Real Chess 3D &amp; PALTU Chess 3D • PC, Tablet &amp; Mobile • ₹0</p>
       </div>
       <div class="mode-grid">
         <div class="mode-card real">
@@ -32,10 +35,19 @@
           <button id="btn-play-real" class="btn primary-real">Play Real Chess</button>
         </div>
         <div class="mode-card phys">
-          <div class="mode-title"><span id="card-phys-title">Physics Chess 3D</span><span class="badge phys">FLICK &amp; TOPPLE 3D</span></div>
+          <div class="mode-title"><span id="card-phys-title">PALTU Chess 3D</span><span class="badge phys">FLICK &amp; TOPPLE 3D</span></div>
           <p id="card-phys-desc" class="hint">Pull back &amp; flick 3D pieces to smash &amp; topple opponents! Fallen Bowl, 10 revives, replay &amp; recording.</p>
-          <button id="btn-play-phys" class="btn primary-phys">Play Physics Chess</button>
+          <button id="btn-play-phys" class="btn primary-phys">Play PALTU Chess</button>
         </div>
+      </div>
+      <div class="tray" style="margin-top:16px;text-align:center;">
+        <strong style="font-size:0.95rem;">📲 Download / Install PALTU Chess App</strong>
+        <p class="hint" style="margin:0;">Install directly on Android, PC or Tablet (offline ready) or get the Android APK build from GitHub.</p>
+        <div class="pill-row" style="justify-content:center;margin-top:4px;">
+          <button id="btn-install-app" class="btn primary-real">📲 Install App (Android / PC)</button>
+          <a class="btn" href="https://github.com/nitinyadav56224-create/paltu-chess/actions" target="_blank" rel="noopener" style="text-decoration:none;">📦 Android APK (GitHub)</a>
+        </div>
+        <div id="install-hint" class="hint hidden"></div>
       </div>
     </section>
 

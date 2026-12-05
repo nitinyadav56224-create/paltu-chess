@@ -1,3 +1,13 @@
+
+// PWA Install & Service Worker
+let deferredPrompt = null;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
 import { RealChessEngine, PIECE_UNICODE } from "./real-chess.js";
 import { PhysicsChessEngine, BOARD_SIZE, SQUARE_SIZE, MAX_REVIVES_PER_PLAYER } from "./physics-chess.js";
 import { Paltu3DRenderer } from "./renderer3d.js";
@@ -5,19 +15,19 @@ import { sfx } from "./audio.js";
 
 const I18N = {
   en: {
-    subtitle: "3D Real Chess & 3D Physics Chess • PC, Tablet & Mobile • ₹0",
+    subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
     realTitle: "Real Chess 3D", realDesc: "Classic board & full rules: castling, en passant, promotion choice, checkmate & replay. Drag to orbit 3D!",
-    physTitle: "Physics Chess 3D", physDesc: "Flick 3D pieces to smash & knock opponents straight into the side Bowl! Realistic 3D orbit, 10 revives & recording.",
-    playReal: "Play Real Chess", playPhys: "Play Physics Chess", back: "← Modes",
+    physTitle: "PALTU Chess 3D", physDesc: "Flick 3D pieces to smash & knock opponents straight into the side Bowl! Realistic 3D orbit, 10 revives & recording.",
+    playReal: "Play Real Chess", playPhys: "Play PALTU Chess", back: "← Modes",
     whiteTurn: "White's Turn", blackTurn: "Black's Turn", reset: "New", flip: "Flip",
     physHint: "Drag your upright piece backward to flick & strike! Drag empty space to orbit 3D view.",
     reviveTitle: "🏺 Fallen Bowl / Revive (max 10)"
   },
   hi: {
-    subtitle: "3D असली शतरंज & 3D फिजिक्स शतरंज • PC, Tablet & Mobile • ₹0",
+    subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
     realTitle: "Real Chess 3D (असली शतरंज)", realDesc: "3D बोर्ड + असली नियम: कैसलिंग, एन-पासां, प्रमोशन, चेकमेट। खाली जगह से 3D घुमाएं!",
-    physTitle: "Physics Chess 3D (फिजिक्स शतरंज)", physDesc: "गोटी खींचकर मारो — गिरते ही बोर्ड से हटकर साइड कटोरे में जाएगी! स्मूथ 3D ऑर्बिट + 10 रिवाइव + रिकॉर्डिंग।",
-    playReal: "Real Chess खेलें", playPhys: "Physics Chess खेलें", back: "← मोड",
+    physTitle: "PALTU Chess 3D (पालतू शतरंज)", physDesc: "गोटी खींचकर मारो — गिरते ही बोर्ड से हटकर साइड कटोरे में जाएगी! स्मूथ 3D ऑर्बिट + 10 रिवाइव + रिकॉर्डिंग।",
+    playReal: "Real Chess खेलें", playPhys: "PALTU Chess खेलें", back: "← मोड",
     whiteTurn: "सफ़ेद की चाल", blackTurn: "काले की चाल", reset: "नया", flip: "पलटें",
     physHint: "अपनी गोटी पीछे खींचकर मारें! खाली बोर्ड पर उंगली/माउस से 3D व्यू घुमाएं।",
     reviveTitle: "🏺 गिरी गोटियों का कटोरा / Revive (10 तक)"
@@ -413,6 +423,17 @@ window.addEventListener("DOMContentLoaded", () => {
       realGame.makeMove(from[0], from[1], to[0], to[1], choice);
       realSelected = null; sfx.playCheck(); renderReal();
     });
+  });
+  $("btn-install-app")?.addEventListener("click", async () => {
+    const hint = $("install-hint");
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      return;
+    }
+    hint.textContent = "Chrome/Edge Menu (⋮) → 'Add to Home screen' / 'Install app' tap karein — app install ho jayega! 📲";
+    hint.classList.remove("hidden");
   });
   window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); });
   setupInputs();
