@@ -24,6 +24,7 @@
       <div class="brand">♟️ PALTU! Chess Universe <span class="badge phys">v1.3</span></div>
       <div class="pill-row">
         <button id="btn-view-mode" class="btn hidden" title="Toggle 3D / 2D">3D</button>
+        <button id="btn-fullscreen" class="btn" title="Fullscreen">⛶ Full</button>
         <button id="btn-lang" class="btn">हिं / EN</button>
         <button id="btn-contrast" class="btn" title="High Contrast">◐</button>
         <button id="btn-sound" class="btn" title="Toggle Audio">🔊</button>
@@ -178,6 +179,7 @@
             </div>
           </div>
           <div class="board-wrap">
+            <button id="btn-exit-fs-real" class="fs-exit-btn hidden">✕ Exit Full</button>
             <div id="real-3d-host" class="three-host"></div>
             <div id="real-grid" class="real-grid hidden"></div>
           </div>
@@ -204,6 +206,7 @@
             </div>
           </div>
           <div class="board-wrap">
+            <button id="btn-exit-fs-phys" class="fs-exit-btn hidden">✕ Exit Full</button>
             <div id="phys-3d-host" class="three-host"></div>
             <canvas id="phys-canvas" class="hidden" width="640" height="640"></canvas>
           </div>
@@ -215,7 +218,7 @@
           </div>
           <div class="tray">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong id="revive-heading" style="font-size:0.84rem;">🏺 Fallen Bowl / Revive (max 10)</strong>
+              <strong id="revive-heading" style="font-size:0.84rem;">📦 White &amp; Black Boxes / Revive (max 10)</strong>
               <span id="revive-count" class="badge phys">Left: 10/10</span>
             </div>
             <div id="revive-list" class="bowl-box"></div>

@@ -22,7 +22,7 @@ const I18N = {
     playReal: "Play Real Chess", playPhys: "Play PALTU Chess", back: "← Modes",
     whiteTurn: "White's Turn", blackTurn: "Black's Turn", reset: "New", flip: "Flip",
     physHint: "Drag your upright piece backward to flick & strike! Drag empty space to orbit 3D view.",
-    reviveTitle: "🏺 Fallen Bowl / Revive (max 10)"
+    reviveTitle: "📦 White & Black Boxes / Revive (max 10)"
   },
   hi: {
     subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
@@ -31,7 +31,7 @@ const I18N = {
     playReal: "Real Chess खेलें", playPhys: "PALTU Chess खेलें", back: "← मोड",
     whiteTurn: "सफ़ेद की चाल", blackTurn: "काले की चाल", reset: "नया", flip: "पलटें",
     physHint: "अपनी गोटी पीछे खींचकर मारें! खाली बोर्ड पर उंगली/माउस से 3D व्यू घुमाएं।",
-    reviveTitle: "🏺 गिरी गोटियों का कटोरा / Revive (10 तक)"
+    reviveTitle: "📦 दोनों टीमों के बॉक्स / Revive (10 तक)"
   }
 };
 
@@ -72,6 +72,34 @@ async function initShowcase3D(hostId, refSetter) {
     refSetter(r);
   }
 }
+
+
+function setFullscreenState(on) {
+  document.body.classList.toggle("is-fs", on);
+  $("btn-exit-fs-real")?.classList.toggle("hidden", !on);
+  $("btn-exit-fs-phys")?.classList.toggle("hidden", !on);
+  setTimeout(() => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); }, 80);
+}
+
+async function toggleFullscreen() {
+  const isNow = document.body.classList.contains("is-fs") || Boolean(document.fullscreenElement);
+  if (!isNow) {
+    setFullscreenState(true);
+    try {
+      if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    } catch {}
+  } else {
+    setFullscreenState(false);
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    } catch {}
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.body.classList.contains("is-fs")) {
+    setFullscreenState(false);
+  }
+});
 
 async function setMode(mode) {
   activeMode = mode;
@@ -319,7 +347,7 @@ function renderPhysics() {
   const list = $("revive-list");
   list.innerHTML = "";
   if (elim.length === 0) {
-    list.innerHTML = `<span class="hint">Bowl is empty — knock down opponent pieces!</span>`;
+    list.innerHTML = `<span class="hint">Both boxes are empty — flick to knock down pieces!</span>`;
   } else {
     for (const p of elim) {
       const btn = document.createElement("button");
@@ -507,6 +535,9 @@ window.addEventListener("DOMContentLoaded", () => {
     real3D?.setHighContrast(hc); phys3D?.setHighContrast(hc);
     if (activeMode === "physics" && !use3D) drawPhysics2D();
   });
+  $("btn-fullscreen")?.addEventListener("click", toggleFullscreen);
+  $("btn-exit-fs-real")?.addEventListener("click", toggleFullscreen);
+  $("btn-exit-fs-phys")?.addEventListener("click", toggleFullscreen);
   $("btn-sound").addEventListener("click", () => {
     sfx.muted = !sfx.muted;
     $("btn-sound").textContent = sfx.muted ? "🔇" : "🔊";
