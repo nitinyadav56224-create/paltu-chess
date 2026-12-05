@@ -1,0 +1,430 @@
+import { RealChessEngine, PIECE_UNICODE } from "./real-chess.js";
+import { PhysicsChessEngine, BOARD_SIZE, SQUARE_SIZE, MAX_REVIVES_PER_PLAYER } from "./physics-chess.js";
+import { Paltu3DRenderer } from "./renderer3d.js";
+import { sfx } from "./audio.js";
+
+const I18N = {
+  en: {
+    subtitle: "3D Real Chess & 3D Physics Chess • Mobile-first • ₹0",
+    realTitle: "Real Chess 3D", realDesc: "3D Staunton board with full rules: castling, en passant, promotion choice, checkmate & replay.",
+    physTitle: "Physics Chess 3D", physDesc: "Pull back 3D pieces to aim & strike! 3D topple collisions, 10 revives, replay & recording.",
+    playReal: "Play Real Chess", playPhys: "Play Physics Chess", back: "← Modes",
+    whiteTurn: "White's Turn", blackTurn: "Black's Turn", reset: "New", flip: "Flip",
+    physHint: "Tap your 3D piece → drag BACKWARD to aim & power → release to strike!",
+    reviveTitle: "Revive (Physics Mode only • max 10/player)"
+  },
+  hi: {
+    subtitle: "3D असली शतरंज & 3D फिजिक्स शतरंज • मोबाइल-फर्स्ट • ₹0",
+    realTitle: "Real Chess 3D (असली शतरंज)", realDesc: "3D बोर्ड + असली नियम: कैसलिंग, एन-पासां, प्रमोशन, चेकमेट और रिप्ले।",
+    physTitle: "Physics Chess 3D (फिजिक्स शतरंज)", physDesc: "3D मोहर को पीछे खींचकर मारो! 3D में गिरना, 10 रिवाइव, रिप्ले और वीडियो रिकॉर्डिंग।",
+    playReal: "Real Chess खेलें", playPhys: "Physics Chess खेलें", back: "← मोड",
+    whiteTurn: "सफ़ेद की चाल", blackTurn: "काले की चाल", reset: "नया", flip: "पलटें",
+    physHint: "अपनी 3D मोहर को पीछे खींचकर निशाना लगाओ और छोड़ दो!",
+    reviveTitle: "Revive (सिर्फ़ Physics Chess • अधिकतम 10/खिलाड़ी)"
+  }
+};
+
+let lang = "en";
+let activeMode = "home";
+let use3D = true;
+const realGame = new RealChessEngine();
+const physGame = new PhysicsChessEngine();
+
+let real3D = null;
+let phys3D = null;
+let realSelected = null;
+let realFlipped = false;
+let pendingPromo = null;
+let dragState = null;
+let animHandle = null;
+
+// Recording state (MediaRecorder on active 3D/2D canvas)
+let recorder = null;
+let recordedChunks = [];
+
+const $ = (id) => document.getElementById(id);
+function t(k) { return I18N[lang][k] || k; }
+
+async function setMode(mode) {
+  activeMode = mode;
+  $("view-home").classList.toggle("hidden", mode !== "home");
+  $("view-real").classList.toggle("hidden", mode !== "real");
+  $("view-physics").classList.toggle("hidden", mode !== "physics");
+  $("btn-home").classList.toggle("hidden", mode === "home");
+  $("btn-view-mode").classList.toggle("hidden", mode === "home");
+
+  if (mode === "real") {
+    if (use3D) {
+      if (!real3D) real3D = new Paltu3DRenderer($("real-3d-host"));
+      const ok = await real3D.init();
+      if (!ok) use3D = false;
+    }
+    syncModeSurfaces();
+    renderReal();
+  }
+  if (mode === "physics") {
+    if (use3D) {
+      if (!phys3D) phys3D = new Paltu3DRenderer($("phys-3d-host"));
+      const ok = await phys3D.init();
+      if (!ok) use3D = false;
+    }
+    syncModeSurfaces();
+    renderPhysics();
+  }
+}
+
+function syncModeSurfaces() {
+  $("btn-view-mode").textContent = use3D ? "3D" : "2D";
+  $("real-3d-host").classList.toggle("hidden", !use3D);
+  $("real-grid").classList.toggle("hidden", use3D);
+  $("phys-3d-host").classList.toggle("hidden", !use3D);
+  $("phys-canvas").classList.toggle("hidden", use3D);
+  if (use3D && real3D?.ready) real3D.resize();
+  if (use3D && phys3D?.ready) phys3D.resize();
+}
+
+function applyLang() {
+  $("hero-sub").textContent = t("subtitle");
+  $("card-real-title").textContent = t("realTitle");
+  $("card-real-desc").textContent = t("realDesc");
+  $("card-phys-title").textContent = t("physTitle");
+  $("card-phys-desc").textContent = t("physDesc");
+  $("btn-play-real").textContent = t("playReal");
+  $("btn-play-phys").textContent = t("playPhys");
+  $("btn-home").textContent = t("back");
+  $("btn-real-reset").textContent = t("reset");
+  $("btn-real-flip").textContent = t("flip");
+  $("btn-phys-reset").textContent = t("reset");
+  $("phys-hint").textContent = t("physHint");
+  $("revive-heading").textContent = t("reviveTitle");
+  $("btn-lang").textContent = lang === "en" ? "हिं / EN" : "EN / हिं";
+  if (activeMode === "real") renderReal();
+  if (activeMode === "physics") renderPhysics();
+}
+
+function renderReal() {
+  const turnLabel = realGame.turn === "w" ? t("whiteTurn") : t("blackTurn");
+  let statusExtra = "";
+  if (realGame.status === "check") statusExtra = " • CHECK!";
+  if (realGame.status === "checkmate") statusExtra = ` • CHECKMATE! ${(realGame.winner === "w" ? "White" : "Black")} Wins 🏆`;
+  if (realGame.status === "stalemate") statusExtra = " • STALEMATE";
+  $("real-status").textContent = `${turnLabel}${statusExtra}`;
+
+  const legalTargets = realSelected ? realGame.legalMovesFor(realSelected[0], realSelected[1]) : [];
+  if (use3D && real3D?.ready) {
+    real3D.setCameraOrientation(realFlipped);
+    real3D.syncRealBoard(realGame.board, realSelected, legalTargets);
+  } else {
+    const grid = $("real-grid");
+    grid.innerHTML = "";
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vc = 0; vc < 8; vc++) {
+        const r = realFlipped ? 7 - vr : vr;
+        const c = realFlipped ? 7 - vc : vc;
+        const sq = document.createElement("div");
+        sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+        if (realSelected && realSelected[0] === r && realSelected[1] === c) sq.classList.add("sel");
+        const mv = legalTargets.find((m) => m.to[0] === r && m.to[1] === c);
+        if (mv) {
+          sq.classList.add("legal");
+          if (mv.capture) sq.classList.add("capture-ring");
+        }
+        const p = realGame.board[r][c];
+        if (p) {
+          const span = document.createElement("span");
+          span.className = p[0] === "w" ? "piece-w" : "piece-b";
+          span.textContent = PIECE_UNICODE[p];
+          sq.appendChild(span);
+        }
+        sq.addEventListener("click", () => onRealSquareClick(r, c));
+        grid.appendChild(sq);
+      }
+    }
+  }
+  $("real-moves").textContent = realGame.history.slice(-8).map((h, i) => `${i + 1}. ${h.notation}`).join("  ") || "Tap a 3D piece to begin.";
+}
+
+function onRealSquareClick(r, c) {
+  if (r < 0 || r > 7 || c < 0 || c > 7) return;
+  if (realSelected) {
+    const res = realGame.makeMove(realSelected[0], realSelected[1], r, c);
+    if (res.needsPromotion) {
+      pendingPromo = { from: res.from, to: res.to };
+      $("promo-modal").classList.remove("hidden");
+      return;
+    }
+    if (res.ok) {
+      realSelected = null;
+      if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
+      else if (res.captured) sfx.playCapture();
+      else sfx.playMove();
+      renderReal();
+      return;
+    }
+  }
+  const p = realGame.board[r][c];
+  realSelected = (p && p[0] === realGame.turn) ? [r, c] : null;
+  renderReal();
+}
+
+function replayRealMatch() {
+  if (realGame.history.length === 0) return;
+  const savedMoves = realGame.history.map((h) => ({ from: h.from, to: h.to, notation: h.notation }));
+  realGame.reset();
+  realSelected = null;
+  renderReal();
+  savedMoves.forEach((m, idx) => {
+    setTimeout(() => {
+      const promoMatch = m.notation.match(/=([QRBN])/);
+      realGame.makeMove(m.from[0], m.from[1], m.to[0], m.to[1], promoMatch ? promoMatch[1] : "Q");
+      sfx.playMove();
+      renderReal();
+    }, (idx + 1) * 420);
+  });
+}
+
+// --- PHYSICS CHESS ---
+function drawPhysics2D(dragPreview = null) {
+  const canvas = $("phys-canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
+  const hc = document.body.classList.contains("high-contrast");
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? (hc ? "#ffffff" : "#e2e8f0") : (hc ? "#27272a" : "#475569");
+      ctx.fillRect(c * SQUARE_SIZE, r * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE);
+    }
+  }
+  const ordered = [...physGame.pieces].sort((a, b) => (a.state === "ACTIVE_UPRIGHT" ? 1 : -1));
+  for (const p of ordered) {
+    if (p.state === "ELIMINATED_EDGE") continue;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.state === "ELIMINATED_FALLEN") { ctx.rotate((p.tiltDeg * Math.PI) / 180); ctx.globalAlpha = 0.45; }
+    ctx.beginPath(); ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.owner === "w" ? "#f8fafc" : "#0f172a"; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = p.owner === "w" ? "#0284c7" : "#f97316"; ctx.stroke();
+    ctx.font = `bold ${Math.round(p.radius * 1.35)}px system-ui`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = p.owner === "w" ? "#0f172a" : "#f8fafc";
+    ctx.fillText(PIECE_UNICODE[p.owner + p.type], 0, 1);
+    ctx.restore();
+  }
+  if (dragPreview) {
+    const { piece, curX, curY, aim } = dragPreview;
+    ctx.beginPath(); ctx.moveTo(piece.x, piece.y); ctx.lineTo(curX, curY);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3; ctx.stroke();
+    if (aim.valid) {
+      const len = 40 + aim.power * 150;
+      ctx.beginPath(); ctx.moveTo(piece.x, piece.y); ctx.lineTo(piece.x + aim.dirX * len, piece.y + aim.dirY * len);
+      ctx.strokeStyle = aim.power > 0.7 ? "#ef4444" : "#22c55e"; ctx.lineWidth = 5; ctx.stroke();
+    }
+  }
+}
+
+function renderPhysics() {
+  let dragPreview = null;
+  if (dragState) {
+    const piece = physGame.pieces.find((x) => x.id === dragState.pieceId);
+    if (piece) {
+      const aim = physGame.computeAimVector(piece, dragState.curX - piece.x, dragState.curY - piece.y);
+      dragPreview = { piece, curX: dragState.curX, curY: dragState.curY, aim };
+    }
+  }
+  if (use3D && phys3D?.ready) phys3D.syncPhysicsBoard(physGame.pieces, dragPreview, BOARD_SIZE);
+  else drawPhysics2D(dragPreview);
+
+  const wAlive = physGame.pieces.filter((p) => p.owner === "w" && p.state === "ACTIVE_UPRIGHT").length;
+  const bAlive = physGame.pieces.filter((p) => p.owner === "b" && p.state === "ACTIVE_UPRIGHT").length;
+  $("phys-status").textContent = physGame.phase === "FINISHED"
+    ? `${physGame.winner === "w" ? "White" : "Black"} Wins! 💥 (${wAlive} vs ${bAlive})`
+    : `${physGame.turn === "w" ? t("whiteTurn") : t("blackTurn")} • W:${wAlive} vs B:${bAlive}`;
+  $("phys-feed").textContent = physGame.lastEvents.slice(-2).join(" • ") || "Ready to strike!";
+
+  const curOwner = physGame.turn;
+  const left = MAX_REVIVES_PER_PLAYER - physGame.revivesUsed[curOwner];
+  $("revive-count").textContent = `Left: ${left}/${MAX_REVIVES_PER_PLAYER}`;
+  const elim = physGame.pieces.filter((p) => p.owner === curOwner && p.state !== "ACTIVE_UPRIGHT");
+  const list = $("revive-list");
+  list.innerHTML = "";
+  if (elim.length === 0) {
+    list.innerHTML = `<span class="hint">No eliminated pieces for ${curOwner === "w" ? "White" : "Black"}.</span>`;
+  } else {
+    for (const p of elim) {
+      const btn = document.createElement("button");
+      btn.className = "revive-chip";
+      btn.textContent = `Revive ${PIECE_UNICODE[p.owner + p.type]}`;
+      btn.disabled = left <= 0 || physGame.phase !== "READY";
+      btn.addEventListener("click", () => {
+        const res = physGame.revivePiece(curOwner, p.id);
+        if (res.ok) { sfx.playRevive(); renderPhysics(); }
+      });
+      list.appendChild(btn);
+    }
+  }
+}
+
+function startPhysicsAnim() {
+  if (animHandle) cancelAnimationFrame(animHandle);
+  let prevFallen = physGame.pieces.filter((p) => p.state !== "ACTIVE_UPRIGHT").length;
+  const tick = () => {
+    const res = physGame.step(1 / 60);
+    const nowFallen = physGame.pieces.filter((p) => p.state !== "ACTIVE_UPRIGHT").length;
+    if (nowFallen > prevFallen) { sfx.playTopple(); prevFallen = nowFallen; }
+    renderPhysics();
+    if (!res.settled && physGame.phase === "SIMULATING") animHandle = requestAnimationFrame(tick);
+  };
+  animHandle = requestAnimationFrame(tick);
+}
+
+function replayLastPhysicsStrike() {
+  const last = physGame.strikeHistory[physGame.strikeHistory.length - 1];
+  if (!last || physGame.phase === "SIMULATING") return;
+  physGame.pieces = last.preSnapshot.map((x) => ({ ...x }));
+  physGame.turn = last.turn;
+  physGame.phase = "READY";
+  if (phys3D) phys3D.pieceMeshes.clear();
+  if (phys3D?.pieceGroup) phys3D.pieceGroup.clear();
+  renderPhysics();
+  setTimeout(() => {
+    const res = physGame.launchStrike(last.pieceId, last.pullDx, last.pullDy);
+    if (res.ok) { sfx.playStrike(); startPhysicsAnim(); }
+  }, 260);
+}
+
+function toggleRecording() {
+  const btn = $("btn-phys-rec");
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    btn.classList.remove("rec-on");
+    btn.textContent = "⏺ Rec";
+    return;
+  }
+  const canvas = (use3D && phys3D?.ready) ? phys3D.getCanvas() : $("phys-canvas");
+  if (!canvas || !canvas.captureStream || typeof MediaRecorder === "undefined") {
+    $("phys-feed").textContent = "Screen recording unsupported in this browser; use ▶ Replay!";
+    return;
+  }
+  recordedChunks = [];
+  const stream = canvas.captureStream(30);
+  recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "" });
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `paltu-chess-replay-${Date.now()}.webm`;
+    a.click();
+    $("phys-feed").textContent = "Replay video saved! 🎬";
+  };
+  recorder.start();
+  btn.classList.add("rec-on");
+  btn.textContent = "⏹ Stop";
+  $("phys-feed").textContent = "Recording gameplay clip... ⏺";
+}
+
+function getPhysicsPoint(ev) {
+  if (use3D && phys3D?.ready) {
+    const pick = phys3D.pickBoardCoords(ev.clientX, ev.clientY);
+    return pick ? { x: pick.px, y: pick.py } : null;
+  }
+  const canvas = $("phys-canvas");
+  const rect = canvas.getBoundingClientRect();
+  return { x: ((ev.clientX - rect.left) / rect.width) * BOARD_SIZE, y: ((ev.clientY - rect.top) / rect.height) * BOARD_SIZE };
+}
+
+function setupInputs() {
+  $("real-3d-host").addEventListener("pointerdown", (ev) => {
+    if (!use3D || !real3D?.ready) return;
+    const pick = real3D.pickBoardCoords(ev.clientX, ev.clientY);
+    if (pick && pick.r >= 0 && pick.c >= 0) onRealSquareClick(pick.r, pick.c);
+  });
+
+  const handlePhysDown = (ev) => {
+    if (physGame.phase !== "READY") return;
+    const pt = getPhysicsPoint(ev);
+    if (!pt) return;
+    const hit = physGame.pieces.find((p) =>
+      p.owner === physGame.turn && p.state === "ACTIVE_UPRIGHT" && Math.hypot(pt.x - p.x, pt.y - p.y) <= p.radius + 18
+    );
+    if (!hit) return;
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    dragState = { pieceId: hit.id, startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
+    renderPhysics();
+  };
+  const handlePhysMove = (ev) => {
+    if (!dragState) return;
+    const pt = getPhysicsPoint(ev);
+    if (!pt) return;
+    dragState.curX = pt.x; dragState.curY = pt.y;
+    renderPhysics();
+  };
+  const handlePhysUp = () => {
+    if (!dragState) return;
+    const piece = physGame.pieces.find((x) => x.id === dragState.pieceId);
+    const pullDx = dragState.curX - (piece?.x ?? dragState.startX);
+    const pullDy = dragState.curY - (piece?.y ?? dragState.startY);
+    dragState = null;
+    const res = physGame.launchStrike(piece.id, pullDx, pullDy);
+    if (res.ok) { sfx.playStrike(); startPhysicsAnim(); }
+    else renderPhysics();
+  };
+
+  for (const el of [$("phys-3d-host"), $("phys-canvas")]) {
+    el.addEventListener("pointerdown", handlePhysDown);
+    el.addEventListener("pointermove", handlePhysMove);
+    el.addEventListener("pointerup", handlePhysUp);
+    el.addEventListener("pointercancel", () => { dragState = null; renderPhysics(); });
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  $("btn-play-real").addEventListener("click", () => setMode("real"));
+  $("btn-play-phys").addEventListener("click", () => setMode("physics"));
+  $("btn-home").addEventListener("click", () => setMode("home"));
+  $("btn-view-mode").addEventListener("click", async () => {
+    use3D = !use3D;
+    await setMode(activeMode);
+  });
+  $("btn-real-reset").addEventListener("click", () => { realGame.reset(); realSelected = null; renderReal(); });
+  $("btn-real-flip").addEventListener("click", () => { realFlipped = !realFlipped; renderReal(); });
+  $("btn-real-replay").addEventListener("click", replayRealMatch);
+  $("btn-phys-reset").addEventListener("click", () => {
+    physGame.reset(); dragState = null;
+    if (phys3D) phys3D.pieceMeshes.clear();
+    if (phys3D?.pieceGroup) phys3D.pieceGroup.clear();
+    renderPhysics();
+  });
+  $("btn-phys-replay").addEventListener("click", replayLastPhysicsStrike);
+  $("btn-phys-rec").addEventListener("click", toggleRecording);
+  $("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; applyLang(); });
+  $("btn-contrast").addEventListener("click", () => {
+    document.body.classList.toggle("high-contrast");
+    const hc = document.body.classList.contains("high-contrast");
+    real3D?.setHighContrast(hc);
+    phys3D?.setHighContrast(hc);
+    if (activeMode === "physics" && !use3D) drawPhysics2D();
+  });
+  $("btn-sound").addEventListener("click", () => {
+    sfx.muted = !sfx.muted;
+    $("btn-sound").textContent = sfx.muted ? "🔇" : "🔊";
+  });
+  document.querySelectorAll("[data-promo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!pendingPromo) return;
+      const choice = btn.getAttribute("data-promo");
+      const { from, to } = pendingPromo;
+      pendingPromo = null;
+      $("promo-modal").classList.add("hidden");
+      realGame.makeMove(from[0], from[1], to[0], to[1], choice);
+      realSelected = null;
+      sfx.playCheck();
+      renderReal();
+    });
+  });
+  window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); });
+  setupInputs();
+  applyLang();
+  setMode("home");
+});
