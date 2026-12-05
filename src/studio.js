@@ -2,6 +2,7 @@
 
 export const STUDIO_OPTIONS = {
   pieceSkins: [
+    { id: "blender", name: "Blender Sculpted (.glb)" },
     { id: "staunton", name: "Classic Staunton" },
     { id: "modern", name: "Modern Cylinder" },
     { id: "royal", name: "Royal Crown" }
@@ -34,7 +35,7 @@ export const STUDIO_OPTIONS = {
 };
 
 export const DEFAULT_COSMETICS = {
-  pieceSkin: "staunton",
+  pieceSkin: "blender",
   whiteColor: "ivory",
   blackColor: "ebony",
   boardTheme: "classic_blue",

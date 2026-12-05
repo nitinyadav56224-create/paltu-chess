@@ -3,6 +3,7 @@ import { STUDIO_OPTIONS, DEFAULT_COSMETICS } from "./studio.js";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const ORBIT_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+const GLTF_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 
 export class Paltu3DRenderer {
   constructor(container) {
@@ -25,9 +26,30 @@ export class Paltu3DRenderer {
     this.boardPlane = null;
     this.highContrast = false;
     this.cosmetics = { ...DEFAULT_COSMETICS };
+    this.glbTemplates = {};
+    this.autoRotate = false;
     this.floorMesh = null;
     this.outerRimMesh = null;
     this.rafId = null;
+  }
+
+
+  async preloadBlenderModels() {
+    try {
+      const { GLTFLoader } = await import(GLTF_CDN);
+      const loader = new GLTFLoader();
+      const types = ["P", "R", "N", "B", "Q", "K"];
+      await Promise.all(types.map(async (sym) => {
+        try {
+          const gltf = await loader.loadAsync(`/models/${sym}.glb`);
+          this.glbTemplates[sym] = gltf.scene;
+        } catch (err) {
+          console.warn(`GLB ${sym} load fallback:`, err);
+        }
+      }));
+    } catch (e) {
+      console.warn("GLTFLoader unavailable, using procedural:", e);
+    }
   }
 
   async init() {
@@ -181,6 +203,7 @@ export class Paltu3DRenderer {
     this.aimGroup = new T.Group();
     this.scene.add(this.highlightGroup, this.pieceGroup, this.aimGroup);
 
+    await this.preloadBlenderModels();
     this.ready = true;
     this.startLoop();
     return true;
@@ -190,7 +213,7 @@ export class Paltu3DRenderer {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     const loop = () => {
       if (!this.ready) return;
-      if (this.controls) this.controls.update();
+      if (this.controls) { this.controls.autoRotate = this.autoRotate; this.controls.autoRotateSpeed = 1.4; this.controls.update(); }
 
       // Two-stage animation:
       // 1) 0..380ms: Visibly TOPPLE / FALL over in impact direction right on the board!
@@ -302,6 +325,23 @@ export class Paltu3DRenderer {
       color: picked.accent,
       roughness: 0.55
     });
+
+    if (this.cosmetics.pieceSkin === "blender" && this.glbTemplates[type]) {
+      const clone = this.glbTemplates[type].clone(true);
+      clone.traverse((child) => {
+        if (child.isMesh) {
+          child.material = mat;
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+      // Blender Z-up -> Three.js Y-up handled by GLTF exporter; orient Knight facing opponent
+      if (type === "N") clone.rotation.y = owner === "w" ? 0 : Math.PI;
+      const felt = new T.Mesh(new T.CylinderGeometry(0.365, 0.365, 0.025, 24), accentMat);
+      felt.position.y = 0.012;
+      group.add(clone, felt);
+      return group;
+    }
 
     const base = new T.Mesh(new T.CylinderGeometry(0.30, 0.37, 0.14, 24), mat);
     base.position.y = 0.07; base.castShadow = true; base.receiveShadow = true;

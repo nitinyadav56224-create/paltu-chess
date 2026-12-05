@@ -42,6 +42,8 @@ const realGame = new RealChessEngine();
 const physGame = new PhysicsChessEngine();
 
 let cosmetics = loadCosmetics();
+let hero3D = null;
+let studio3D = null;
 let real3D = null;
 let phys3D = null;
 let realSelected = null;
@@ -57,6 +59,20 @@ let recordedChunks = [];
 const $ = (id) => document.getElementById(id);
 function t(k) { return I18N[lang][k] || k; }
 
+
+async function initShowcase3D(hostId, refSetter) {
+  const host = $(hostId);
+  if (!host) return;
+  const r = new Paltu3DRenderer(host);
+  const ok = await r.init();
+  if (ok) {
+    r.autoRotate = true;
+    r.applyCosmetics(cosmetics);
+    r.syncRealBoard(realGame.board, null, []);
+    refSetter(r);
+  }
+}
+
 async function setMode(mode) {
   activeMode = mode;
   for (const v of ["home", "studio", "multi", "academy", "profile", "real", "physics"]) {
@@ -64,7 +80,8 @@ async function setMode(mode) {
   }
   document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nav") === mode));
   $("btn-view-mode").classList.toggle("hidden", mode !== "real" && mode !== "physics");
-  if (mode === "studio") renderStudio();
+  if (mode === "home" && !hero3D) initShowcase3D("hero-3d-host", (r) => { hero3D = r; });
+  if (mode === "studio") { if (!studio3D) await initShowcase3D("studio-3d-host", (r) => { studio3D = r; }); renderStudio(); }
   if (mode === "profile") renderProfile();
 
   if (mode === "real") {
@@ -112,6 +129,8 @@ function renderStudio() {
         saveCosmetics(cosmetics);
         real3D?.applyCosmetics(cosmetics);
         phys3D?.applyCosmetics(cosmetics);
+        hero3D?.applyCosmetics(cosmetics); hero3D?.syncRealBoard(realGame.board, null, []);
+        studio3D?.applyCosmetics(cosmetics); studio3D?.syncRealBoard(realGame.board, null, []);
         renderStudio();
       });
       host.appendChild(b);
@@ -498,7 +517,7 @@ window.addEventListener("DOMContentLoaded", () => {
     hint.textContent = "Chrome/Edge Menu (⋮) → 'Add to Home screen' / 'Install app' tap karein — app install ho jayega! 📲";
     hint.classList.remove("hidden");
   });
-  window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); });
+  window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); });
   setupInputs();
   applyLang();
   setMode("home");
