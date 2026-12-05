@@ -146,9 +146,9 @@ export class Paltu3DRenderer {
       pmrem.dispose();
     } catch {}
 
-    this.camera = new T.PerspectiveCamera(45, w / h, 0.1, 100);
-    this.camera.position.set(1.0, 10.6, 9.5);
-    this.camera.lookAt(0.55, 0, 0);
+    this.camera = new T.PerspectiveCamera(48, w / h, 0.1, 100);
+    this.camera.position.set(0, 12.2, 11.2);
+    this.camera.lookAt(0, 0, 0);
 
     this.scene.add(new T.HemisphereLight(0xfff7ed, 0x292524, 0.55));
     const keyLight = new T.DirectionalLight(0xfff4e0, 1.5);
@@ -178,7 +178,10 @@ export class Paltu3DRenderer {
       this.controls.maxDistance = 17.5;
       this.controls.minPolarAngle = 0.25;
       this.controls.maxPolarAngle = Math.PI / 2 - 0.14;
-      this.controls.target.set(0.55, 0, 0);
+      this.controls.enableRotate = true;
+      this.controls.enableZoom = true;
+      this.controls.touches = { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_ROTATE };
+      this.controls.target.set(0, 0, 0);
       this.controls.update();
     } catch {}
 
@@ -229,21 +232,32 @@ export class Paltu3DRenderer {
       }
     }
 
-    this.bowlGroup = new T.Group();
-    this.bowlGroup.position.set(5.1, -0.35, 0.4);
-    const bowlPoints = [
-      new T.Vector2(0.0, 0.02), new T.Vector2(0.95, 0.04),
-      new T.Vector2(1.42, 0.35), new T.Vector2(1.65, 0.88),
-      new T.Vector2(1.56, 0.90), new T.Vector2(1.33, 0.38),
-      new T.Vector2(0.90, 0.10), new T.Vector2(0.0, 0.08)
-    ];
-    const bowlMesh = new T.Mesh(
-      new T.LatheGeometry(bowlPoints, 32),
-      new T.MeshPhysicalMaterial({ color: 0x141414, roughness: 0.28, clearcoat: 0.45, side: T.DoubleSide })
-    );
-    bowlMesh.castShadow = true;
-    bowlMesh.receiveShadow = true;
-    this.bowlGroup.add(bowlMesh);
+    this.bowlGroup = new T.Group(); // holds both White Box (left) & Black Box (right)
+    const makeBoxTray = (xPos, zPos, trimHex, feltHex) => {
+      const g = new T.Group();
+      g.position.set(xPos, -0.35, zPos);
+      const wallMat = new T.MeshPhysicalMaterial({ color: 0x29180d, map: this.makeProceduralTexture("wood"), roughness: 0.35, clearcoat: 0.5 });
+      const trimMat = new T.MeshStandardMaterial({ color: trimHex, roughness: 0.25, metalness: 0.72 });
+      const feltMat = new T.MeshStandardMaterial({ color: feltHex, roughness: 0.88 });
+      // Floor
+      const fl = new T.Mesh(new T.BoxGeometry(1.56, 0.08, 4.30), feltMat);
+      fl.position.y = 0.04; fl.receiveShadow = true;
+      // 4 sleek walls (left, right, top, bottom)
+      const wL = new T.Mesh(new T.BoxGeometry(0.10, 0.34, 4.46), wallMat); wL.position.set(-0.78, 0.17, 0); wL.castShadow = true;
+      const wR = new T.Mesh(new T.BoxGeometry(0.10, 0.34, 4.46), wallMat); wR.position.set(0.78, 0.17, 0); wR.castShadow = true;
+      const wT = new T.Mesh(new T.BoxGeometry(1.66, 0.34, 0.10), wallMat); wT.position.set(0, 0.17, -2.18); wT.castShadow = true;
+      const wB = new T.Mesh(new T.BoxGeometry(1.66, 0.34, 0.10), wallMat); wB.position.set(0, 0.17, 2.18); wB.castShadow = true;
+      // Top gold/silver accent rim
+      const rL = new T.Mesh(new T.BoxGeometry(0.11, 0.04, 4.48), trimMat); rL.position.set(-0.78, 0.35, 0);
+      const rR = new T.Mesh(new T.BoxGeometry(0.11, 0.04, 4.48), trimMat); rR.position.set(0.78, 0.35, 0);
+      const rT = new T.Mesh(new T.BoxGeometry(1.68, 0.04, 0.11), trimMat); rT.position.set(0, 0.35, -2.18);
+      const rB = new T.Mesh(new T.BoxGeometry(1.68, 0.04, 0.11), trimMat); rB.position.set(0, 0.35, 2.18);
+      g.add(fl, wL, wR, wT, wB, rL, rR, rT, rB);
+      return g;
+    };
+    this.whiteBox = makeBoxTray(-5.95, 1.1, 0xfacc15, 0x14532d);
+    this.blackBox = makeBoxTray(5.95, -1.1, 0x38bdf8, 0x1e293b);
+    this.bowlGroup.add(this.whiteBox, this.blackBox);
     this.scene.add(this.bowlGroup);
 
     this.backdropGroup = new T.Group();
@@ -397,9 +411,9 @@ export class Paltu3DRenderer {
           const arcY = Math.sin(t * Math.PI) * 2.2;
           mesh.position.x = sx + (tr.endPos.x - sx) * ease;
           mesh.position.z = sz + (tr.endPos.z - sz) * ease;
-          mesh.position.y = 0.24 + (tr.endPos.y - 0.24) * ease + arcY;
-          mesh.rotation.z = tr.fallRotZ;
-          mesh.rotation.x = tr.fallRotX + 0.35 * ease;
+          mesh.position.y = 0.24 + (-0.27 - 0.24) * ease + arcY;
+          mesh.rotation.z = tr.fallRotZ * (1 - 0.85 * ease);
+          mesh.rotation.x = tr.fallRotX * (1 - 0.85 * ease);
         }
       }
       this.renderer.render(this.scene, this.camera);
@@ -413,9 +427,9 @@ export class Paltu3DRenderer {
     this.flipped = flipped;
     if (!this.camera) return;
     const zSign = flipped ? -1 : 1;
-    this.camera.position.set(1.0 * zSign, 10.6, 9.5 * zSign);
-    if (this.controls) { this.controls.target.set(0.55, 0, 0); this.controls.update(); }
-    else this.camera.lookAt(0.55, 0, 0);
+    this.camera.position.set(0, 12.2, 11.2 * zSign);
+    if (this.controls) { this.controls.target.set(0, 0, 0); this.controls.update(); }
+    else this.camera.lookAt(0, 0, 0);
   }
   setCameraOrientation(flipped) { if (this.flipped !== flipped) this.resetCamera(flipped); }
   setHighContrast(hc) {
@@ -573,7 +587,7 @@ export class Paltu3DRenderer {
     this.highlightGroup.clear();
     this.aimGroup.clear();
 
-    let bowlSlot = 0;
+    let wSlot = 0, bSlot = 0;
     for (const p of pieces) {
       let mesh = this.pieceMeshes.get(p.id);
       if (!mesh) {
@@ -586,19 +600,23 @@ export class Paltu3DRenderer {
         mesh.position.set((p.x / boardSize) * 8 - 4, 0, (p.y / boardSize) * 8 - 4);
         mesh.rotation.set(0, 0, 0);
       } else {
+        const slot = p.owner === "w" ? wSlot++ : bSlot++;
         if (!this.bowlTransitions.has(p.id)) {
-          const angle = bowlSlot * 2.1;
-          const rad = 0.25 + (bowlSlot % 5) * 0.14;
-          const hx = p.hitDirX || 0.7;
-          const hy = p.hitDirY || -0.7;
+          const colIdx = slot % 2;
+          const rowIdx = Math.floor(slot / 2) % 8;
+          const boxX = p.owner === "w" ? -5.95 : 5.95;
+          const boxZ = p.owner === "w" ? 1.1 : -1.1;
+          const endX = boxX + (colIdx === 0 ? -0.34 : 0.34);
+          const endZ = boxZ - 1.75 + rowIdx * 0.50;
+          const hx = p.hitDirX || (p.owner === "w" ? -0.7 : 0.7);
+          const hy = p.hitDirY || -0.5;
           this.bowlTransitions.set(p.id, {
             startPos: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
-            endPos: { x: 5.1 + Math.cos(angle) * rad, y: -0.14 + Math.floor(bowlSlot / 6) * 0.12, z: 0.4 + Math.sin(angle) * rad },
-            slideX: hx * 0.38, slideZ: hy * 0.38, startTime: performance.now(),
-            fallRotZ: -hx * 1.48, fallRotX: hy * 1.48
+            endPos: { x: endX, y: -0.22, z: endZ },
+            slideX: hx * 0.35, slideZ: hy * 0.35, startTime: performance.now(),
+            fallRotZ: -hx * 1.45, fallRotX: hy * 1.45
           });
         }
-        bowlSlot++;
       }
     }
 

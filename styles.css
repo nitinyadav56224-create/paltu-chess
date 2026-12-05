@@ -131,3 +131,16 @@ body.is-fs .board-wrap { width: 100vw; height: 100dvh; aspect-ratio: auto; borde
   backdrop-filter: blur(6px);
 }
 body.is-fs .fs-exit-btn { display: inline-flex !important; }
+
+.fs-hud {
+  position: absolute; top: 12px; right: 12px; z-index: 45;
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+}
+.fs-pill {
+  background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid #38bdf8;
+  border-radius: 999px; padding: 8px 13px; font-size: 0.82rem; font-weight: 700;
+  cursor: pointer; backdrop-filter: blur(6px);
+}
+.fs-pill.fs-close { border-color: #ef4444; background: rgba(127, 29, 29, 0.85); }
+body.is-fs .fs-hud { display: flex !important; }
+button.btn.orbit-locked { border-color: #f59e0b; color: #fcd34d; }

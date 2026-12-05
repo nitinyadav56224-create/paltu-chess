@@ -3,7 +3,7 @@
   "short_name": "PALTU Chess",
   "description": "3D Real Chess & Carrom-Style 3D Physics Chess",
   "start_url": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#161311",
   "theme_color": "#0369a1",
   "icons": [
@@ -13,5 +13,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "orientation": "any"
 }

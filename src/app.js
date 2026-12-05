@@ -48,6 +48,7 @@ let real3D = null;
 let phys3D = null;
 let realSelected = null;
 let realFlipped = false;
+let orbitLocked = false;
 let pendingPromo = null;
 let dragState = null;
 let animHandle = null;
@@ -74,10 +75,28 @@ async function initShowcase3D(hostId, refSetter) {
 }
 
 
+
+function syncOrbitUI() {
+  const txt = orbitLocked ? "🔒 Orbit: LOCK" : "🔄 Orbit: ON";
+  for (const id of ["btn-real-orbit", "btn-phys-orbit", "btn-fs-real-orbit", "btn-fs-phys-orbit"]) {
+    const el = $(id);
+    if (el) {
+      el.textContent = txt;
+      el.classList.toggle("orbit-locked", orbitLocked);
+    }
+  }
+  real3D?.setOrbitEnabled(!orbitLocked);
+  phys3D?.setOrbitEnabled(!orbitLocked);
+}
+function toggleOrbitLock() {
+  orbitLocked = !orbitLocked;
+  syncOrbitUI();
+}
+
 function setFullscreenState(on) {
   document.body.classList.toggle("is-fs", on);
-  $("btn-exit-fs-real")?.classList.toggle("hidden", !on);
-  $("btn-exit-fs-phys")?.classList.toggle("hidden", !on);
+  $("fs-hud-real")?.classList.toggle("hidden", !on);
+  $("fs-hud-phys")?.classList.toggle("hidden", !on);
   setTimeout(() => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); }, 80);
 }
 
@@ -87,6 +106,7 @@ async function toggleFullscreen() {
     setFullscreenState(true);
     try {
       if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      if (screen.orientation?.unlock) screen.orientation.unlock();
     } catch {}
   } else {
     setFullscreenState(false);
@@ -449,7 +469,7 @@ function setupInputs() {
       p.owner === physGame.turn && p.state === "ACTIVE_UPRIGHT" && Math.hypot(pt.x - p.x, pt.y - p.y) <= p.radius + 18
     );
     if (!hit) {
-      if (use3D && phys3D) phys3D.setOrbitEnabled(true);
+      if (use3D && phys3D) phys3D.setOrbitEnabled(!orbitLocked);
       return;
     }
     if (use3D && phys3D) phys3D.setOrbitEnabled(false);
@@ -465,7 +485,7 @@ function setupInputs() {
     renderPhysics();
   };
   const handlePhysUp = () => {
-    if (use3D && phys3D) phys3D.setOrbitEnabled(true);
+    if (use3D && phys3D) phys3D.setOrbitEnabled(!orbitLocked);
     if (!dragState) return;
     const piece = physGame.pieces.find((x) => x.id === dragState.pieceId);
     const pullDx = dragState.curX - (piece?.x ?? dragState.startX);
@@ -477,11 +497,11 @@ function setupInputs() {
   };
 
   for (const el of [$("phys-3d-host"), $("phys-canvas")]) {
-    el.addEventListener("pointerdown", handlePhysDown);
+    el.addEventListener("pointerdown", handlePhysDown, { capture: true });
     el.addEventListener("pointermove", handlePhysMove);
     el.addEventListener("pointerup", handlePhysUp);
     el.addEventListener("pointercancel", () => {
-      if (use3D && phys3D) phys3D.setOrbitEnabled(true);
+      if (use3D && phys3D) phys3D.setOrbitEnabled(!orbitLocked);
       dragState = null; renderPhysics();
     });
   }
@@ -538,6 +558,13 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btn-fullscreen")?.addEventListener("click", toggleFullscreen);
   $("btn-exit-fs-real")?.addEventListener("click", toggleFullscreen);
   $("btn-exit-fs-phys")?.addEventListener("click", toggleFullscreen);
+  $("btn-real-orbit")?.addEventListener("click", toggleOrbitLock);
+  $("btn-phys-orbit")?.addEventListener("click", toggleOrbitLock);
+  $("btn-fs-real-orbit")?.addEventListener("click", toggleOrbitLock);
+  $("btn-fs-phys-orbit")?.addEventListener("click", toggleOrbitLock);
+  $("btn-fs-real-view")?.addEventListener("click", () => real3D?.resetCamera(realFlipped));
+  $("btn-fs-phys-view")?.addEventListener("click", () => phys3D?.resetCamera(false));
+  window.addEventListener("orientationchange", () => setTimeout(() => { real3D?.resize(); phys3D?.resize(); }, 150));
   $("btn-sound").addEventListener("click", () => {
     sfx.muted = !sfx.muted;
     $("btn-sound").textContent = sfx.muted ? "🔇" : "🔊";
@@ -566,5 +593,6 @@ window.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); });
   setupInputs();
   applyLang();
+  syncOrbitUI();
   setMode("home");
 });

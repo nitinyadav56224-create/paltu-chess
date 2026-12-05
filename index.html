@@ -172,6 +172,7 @@
           <div class="status-bar">
             <strong id="real-status">White's Turn</strong>
             <div class="pill-row">
+              <button id="btn-real-orbit" class="btn">🔄 Orbit: ON</button>
               <button id="btn-real-view" class="btn">⟲ View</button>
               <button id="btn-real-flip" class="btn">Flip</button>
               <button id="btn-real-replay" class="btn">▶ Replay</button>
@@ -179,7 +180,7 @@
             </div>
           </div>
           <div class="board-wrap">
-            <button id="btn-exit-fs-real" class="fs-exit-btn hidden">✕ Exit Full</button>
+            <div id="fs-hud-real" class="fs-hud hidden"><button id="btn-fs-real-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-real-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-real" class="fs-pill fs-close">✕ Exit</button></div>
             <div id="real-3d-host" class="three-host"></div>
             <div id="real-grid" class="real-grid hidden"></div>
           </div>
@@ -199,6 +200,7 @@
           <div class="status-bar">
             <strong id="phys-status">White's Turn • W:16 vs B:16</strong>
             <div class="pill-row">
+              <button id="btn-phys-orbit" class="btn">🔄 Orbit: ON</button>
               <button id="btn-phys-view" class="btn">⟲ View</button>
               <button id="btn-phys-rec" class="btn">⏺ Rec</button>
               <button id="btn-phys-replay" class="btn">▶ Replay</button>
@@ -206,7 +208,7 @@
             </div>
           </div>
           <div class="board-wrap">
-            <button id="btn-exit-fs-phys" class="fs-exit-btn hidden">✕ Exit Full</button>
+            <div id="fs-hud-phys" class="fs-hud hidden"><button id="btn-fs-phys-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-phys-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-phys" class="fs-pill fs-close">✕ Exit</button></div>
             <div id="phys-3d-host" class="three-host"></div>
             <canvas id="phys-canvas" class="hidden" width="640" height="640"></canvas>
           </div>
