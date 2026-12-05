@@ -1,19 +1,19 @@
-// PALTU! Chess Universe — Physics Chess Engine (GDD Sections 5, 6, 7)
-// Isolated from Real Chess: pull-back slingshot strike, topple detection, chain collisions,
+// PALTU Chess — Physics Chess Engine
+// Pull-back slingshot strike, symmetric topple detection, chain collisions,
 // off-board elimination, and strict <=10 Revives per player onto immutable originalSquare.
 
 export const PIECE_STATS = {
-  P: { mass: 1.0, radius: 17, stability: 135 },
-  N: { mass: 1.4, radius: 19, stability: 165 },
-  B: { mass: 1.3, radius: 18, stability: 155 },
-  R: { mass: 1.7, radius: 20, stability: 195 },
-  Q: { mass: 2.0, radius: 21, stability: 215 },
-  K: { mass: 2.2, radius: 22, stability: 235 }
+  P: { mass: 1.0, radius: 17, stability: 105 },
+  N: { mass: 1.35, radius: 19, stability: 125 },
+  B: { mass: 1.25, radius: 18, stability: 120 },
+  R: { mass: 1.65, radius: 20, stability: 145 },
+  Q: { mass: 1.9, radius: 21, stability: 155 },
+  K: { mass: 2.1, radius: 22, stability: 170 }
 };
 
 export const BOARD_SIZE = 640;
-export const SQUARE_SIZE = BOARD_SIZE / 8; // 80px logical coords
-export const MAX_REVIVES_PER_PLAYER = 10; // CONFIRMED GDD 7.2
+export const SQUARE_SIZE = BOARD_SIZE / 8;
+export const MAX_REVIVES_PER_PLAYER = 10;
 
 export class PhysicsChessEngine {
   constructor() {
@@ -23,12 +23,13 @@ export class PhysicsChessEngine {
   reset() {
     this.pieces = [];
     this.turn = "w";
-    this.phase = "READY"; // READY | SIMULATING | FINISHED
+    this.phase = "READY";
     this.revivesUsed = { w: 0, b: 0 };
     this.winner = null;
     this.lastEvents = [];
     this.strikeCount = 0;
     this.strikeHistory = [];
+    this.activeStrikerId = null;
 
     const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
     const add = (owner, type, r, c) => {
@@ -47,11 +48,13 @@ export class PhysicsChessEngine {
         y: cy,
         vx: 0,
         vy: 0,
+        hitDirX: 1,
+        hitDirY: 0,
         mass: st.mass,
         radius: st.radius,
         stability: st.stability,
         tiltDeg: 0,
-        state: "ACTIVE_UPRIGHT" // ACTIVE_UPRIGHT | ELIMINATED_FALLEN | ELIMINATED_EDGE
+        state: "ACTIVE_UPRIGHT"
       });
     };
 
@@ -70,7 +73,6 @@ export class PhysicsChessEngine {
   }
 
   computeAimVector(piece, pullDx, pullDy, maxDrag = 140) {
-    // Player pulls BACKWARD -> strike launches in OPPOSITE direction (GDD 5.2)
     const dragDist = Math.hypot(pullDx, pullDy);
     if (dragDist < 12) {
       return { valid: false, power: 0, vx: 0, vy: 0, reason: "drag_cancelled_below_threshold" };
@@ -79,7 +81,7 @@ export class PhysicsChessEngine {
     const power = clamped / maxDrag;
     const nx = -pullDx / dragDist;
     const ny = -pullDy / dragDist;
-    const speed = 260 + power * 960;
+    const speed = 320 + power * 1080;
     return {
       valid: true,
       power: Number(power.toFixed(2)),
@@ -95,12 +97,13 @@ export class PhysicsChessEngine {
     const p = this.pieces.find((x) => x.id === pieceId);
     const aim = this.computeAimVector(p, pullDx, pullDy);
     if (!aim.valid) {
-      return { ok: false, cancelled: true, reason: aim.reason }; // Does NOT consume turn (GDD 5.2 step 3)
+      return { ok: false, cancelled: true, reason: aim.reason };
     }
     const preSnapshot = this.pieces.map((x) => ({ ...x }));
     this.strikeHistory.push({ turn: this.turn, pieceId, pullDx, pullDy, preSnapshot });
     p.vx = aim.vx;
     p.vy = aim.vy;
+    this.activeStrikerId = pieceId;
     this.phase = "SIMULATING";
     this.strikeCount += 1;
     this.lastEvents = [`Strike #${this.strikeCount}: ${p.owner === "w" ? "White" : "Black"} ${p.type} launched (${Math.round(aim.power * 100)}% power)`];
@@ -109,7 +112,7 @@ export class PhysicsChessEngine {
 
   step(dt = 1 / 60) {
     if (this.phase !== "SIMULATING") return { settled: true };
-    const friction = 0.962;
+    const friction = 0.968;
     const active = this.pieces.filter((p) => p.state === "ACTIVE_UPRIGHT");
 
     for (const p of active) {
@@ -117,18 +120,17 @@ export class PhysicsChessEngine {
       p.y += p.vy * dt;
       p.vx *= friction;
       p.vy *= friction;
-      if (Math.hypot(p.vx, p.vy) < 4) { p.vx = 0; p.vy = 0; }
+      if (Math.hypot(p.vx, p.vy) < 5) { p.vx = 0; p.vy = 0; }
 
-      // Edge fall check (center goes past board edge)
       if (p.x < 10 || p.x > BOARD_SIZE - 10 || p.y < 10 || p.y > BOARD_SIZE - 10) {
         p.state = "ELIMINATED_EDGE";
         p.vx = 0; p.vy = 0;
         p.tiltDeg = 90;
-        this.lastEvents.push(`${p.id} fell off the board!`);
+        this.lastEvents.push(`${p.id} flew off the board!`);
       }
     }
 
-    // Pairwise elastic collisions & topple detection (GDD 6.3 - 6.5)
+    // Symmetric pairwise collisions: whichever piece gets hit harder (especially enemy piece!) topples!
     for (let i = 0; i < active.length; i++) {
       const a = active[i];
       if (a.state !== "ACTIVE_UPRIGHT") continue;
@@ -144,6 +146,8 @@ export class PhysicsChessEngine {
           a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
           b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
 
+          const preSpeedA = Math.hypot(a.vx, a.vy);
+          const preSpeedB = Math.hypot(b.vx, b.vy);
           const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
           const relVel = dvx * nx + dvy * ny;
           if (relVel < 0) {
@@ -154,30 +158,37 @@ export class PhysicsChessEngine {
             b.vx += (impulseMag / b.mass) * nx;
             b.vy += (impulseMag / b.mass) * ny;
 
-            // Topple impulse check: target knocked over if impact impulse exceeds stability
-            const speedA = Math.hypot(a.vx, a.vy);
-            const speedB = Math.hypot(b.vx, b.vy);
-            if (impulseMag > b.stability && b.owner !== a.owner) {
-              b.state = "ELIMINATED_FALLEN";
-              b.tiltDeg = 82;
-              b.vx *= 0.25; b.vy *= 0.25;
-              this.lastEvents.push(`TIMBER! ${b.id} toppled!`);
-            } else if (impulseMag > b.stability * 1.25) {
-              b.state = "ELIMINATED_FALLEN";
-              b.tiltDeg = 82;
-              b.vx *= 0.25; b.vy *= 0.25;
-              this.lastEvents.push(`Chain topple! ${b.id} fell!`);
-            } else if (speedA < 25 && speedB > 380 && impulseMag > a.stability * 1.35) {
-              a.state = "ELIMINATED_FALLEN";
-              a.tiltDeg = 82;
-              this.lastEvents.push(`${a.id} toppled on rebound!`);
+            // Identify who hit whom: faster pre-impact piece is the hitter, slower is the target!
+            const aHitB = preSpeedA >= preSpeedB;
+            const hitter = aHitB ? a : b;
+            const target = aHitB ? b : a;
+            const dirX = aHitB ? nx : -nx;
+            const dirY = aHitB ? ny : -ny;
+
+            if (target.owner !== hitter.owner && impulseMag >= target.stability * 0.75) {
+              target.state = "ELIMINATED_FALLEN";
+              target.tiltDeg = 85;
+              target.hitDirX = dirX;
+              target.hitDirY = dirY;
+              target.vx *= 0.3; target.vy *= 0.3;
+              this.lastEvents.push(`TIMBER! ${target.id} knocked down!`);
+            } else if (target.owner === hitter.owner && impulseMag >= target.stability * 1.45) {
+              // Friendly piece only topples on very heavy chain impact (and never the active striker itself lightly)
+              if (target.id !== this.activeStrikerId) {
+                target.state = "ELIMINATED_FALLEN";
+                target.tiltDeg = 85;
+                target.hitDirX = dirX;
+                target.hitDirY = dirY;
+                target.vx *= 0.3; target.vy *= 0.3;
+                this.lastEvents.push(`Chain knock! ${target.id} fell!`);
+              }
             }
           }
         }
       }
     }
 
-    const moving = this.pieces.some((p) => p.state === "ACTIVE_UPRIGHT" && Math.hypot(p.vx, p.vy) > 4);
+    const moving = this.pieces.some((p) => p.state === "ACTIVE_UPRIGHT" && Math.hypot(p.vx, p.vy) > 5);
     if (!moving) {
       this.finishSimulationTurn();
       return { settled: true };
@@ -185,7 +196,7 @@ export class PhysicsChessEngine {
     return { settled: false };
   }
 
-  runUntilSettled(maxSteps = 400) {
+  runUntilSettled(maxSteps = 450) {
     let steps = 0;
     while (this.phase === "SIMULATING" && steps < maxSteps) {
       this.step(1 / 60);
@@ -197,6 +208,7 @@ export class PhysicsChessEngine {
 
   finishSimulationTurn() {
     for (const p of this.pieces) { p.vx = 0; p.vy = 0; }
+    this.activeStrikerId = null;
     const wAlive = this.pieces.some((p) => p.owner === "w" && p.state === "ACTIVE_UPRIGHT");
     const bAlive = this.pieces.some((p) => p.owner === "b" && p.state === "ACTIVE_UPRIGHT");
     if (!wAlive || !bAlive) {
@@ -217,7 +229,6 @@ export class PhysicsChessEngine {
     if (!p) return { ok: false, error: "piece_not_found" };
     if (p.state === "ACTIVE_UPRIGHT") return { ok: false, error: "piece_already_upright" };
 
-    // Restore upright on immutable original square (GDD 7.1)
     p.x = p.homeX;
     p.y = p.homeY;
     p.vx = 0;

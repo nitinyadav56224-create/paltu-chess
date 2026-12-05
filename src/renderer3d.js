@@ -152,7 +152,7 @@ export class Paltu3DRenderer {
 
     // 3D Black Side Bowl (where knocked-down pieces land off the board!)
     this.bowlGroup = new T.Group();
-    this.bowlGroup.position.set(6.2, -0.35, 1.4);
+    this.bowlGroup.position.set(5.8, -0.35, 0.9);
     const bowlPoints = [
       new T.Vector2(0.0, 0.02),
       new T.Vector2(0.95, 0.04),
@@ -188,19 +188,34 @@ export class Paltu3DRenderer {
       if (!this.ready) return;
       if (this.controls) this.controls.update();
 
-      // Animate knocked-down pieces flying smoothly off the board into the 3D bowl!
+      // Two-stage animation:
+      // 1) 0..380ms: Visibly TOPPLE / FALL over in impact direction right on the board!
+      // 2) 380..920ms: Automatically lift & fly out off the board into the 3D Side Bowl!
       const now = performance.now();
       for (const [id, tr] of this.bowlTransitions.entries()) {
         const mesh = this.pieceMeshes.get(id);
         if (!mesh) continue;
-        const t = Math.min(1, (now - tr.startTime) / 480);
-        const ease = 1 - Math.pow(1 - t, 3);
-        const arcY = Math.sin(t * Math.PI) * 1.9;
-        mesh.position.x = tr.startPos.x + (tr.endPos.x - tr.startPos.x) * ease;
-        mesh.position.z = tr.startPos.z + (tr.endPos.z - tr.startPos.z) * ease;
-        mesh.position.y = tr.startPos.y + (tr.endPos.y - tr.startPos.y) * ease + arcY;
-        mesh.rotation.z = tr.rotZ * ease;
-        mesh.rotation.x = tr.rotX * ease;
+        const elapsed = now - tr.startTime;
+        if (elapsed <= 380) {
+          const ft = elapsed / 380;
+          const fe = 1 - Math.pow(1 - ft, 2);
+          mesh.position.x = tr.startPos.x + tr.slideX * fe;
+          mesh.position.z = tr.startPos.z + tr.slideZ * fe;
+          mesh.position.y = 0.24 * fe;
+          mesh.rotation.z = tr.fallRotZ * fe;
+          mesh.rotation.x = tr.fallRotX * fe;
+        } else {
+          const t = Math.min(1, (elapsed - 380) / 540);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const sx = tr.startPos.x + tr.slideX;
+          const sz = tr.startPos.z + tr.slideZ;
+          const arcY = Math.sin(t * Math.PI) * 2.2;
+          mesh.position.x = sx + (tr.endPos.x - sx) * ease;
+          mesh.position.z = sz + (tr.endPos.z - sz) * ease;
+          mesh.position.y = 0.24 + (tr.endPos.y - 0.24) * ease + arcY;
+          mesh.rotation.z = tr.fallRotZ;
+          mesh.rotation.x = tr.fallRotX + 0.35 * ease;
+        }
       }
 
       this.renderer.render(this.scene, this.camera);
@@ -385,18 +400,22 @@ export class Paltu3DRenderer {
         // Knocked down or edge-eliminated -> flies OFF the board cleanly into the 3D Black Side Bowl!
         if (!this.bowlTransitions.has(p.id)) {
           const angle = bowlSlot * 2.1;
-          const rad = 0.28 + (bowlSlot % 5) * 0.14;
+          const rad = 0.25 + (bowlSlot % 5) * 0.14;
+          const hx = p.hitDirX || 0.7;
+          const hy = p.hitDirY || -0.7;
           const endPos = {
-            x: 6.2 + Math.cos(angle) * rad,
+            x: 5.8 + Math.cos(angle) * rad,
             y: -0.14 + Math.floor(bowlSlot / 6) * 0.12,
-            z: 1.4 + Math.sin(angle) * rad
+            z: 0.9 + Math.sin(angle) * rad
           };
           this.bowlTransitions.set(p.id, {
             startPos: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
             endPos,
+            slideX: hx * 0.38,
+            slideZ: hy * 0.38,
             startTime: performance.now(),
-            rotZ: (bowlSlot % 2 === 0 ? 1 : -1) * 1.42,
-            rotX: 0.45 + (bowlSlot % 3) * 0.25
+            fallRotZ: -hx * 1.48,
+            fallRotX: hy * 1.48
           });
         }
         bowlSlot++;
