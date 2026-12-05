@@ -16,16 +16,18 @@
     }
   }
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">♟️ PALTU! Chess Universe <span class="badge phys">v1.3</span></div>
+      <div class="brand">♟️ PALTU! <span class="badge real">3D UNIVERSE</span></div>
       <div class="pill-row">
         <button id="btn-view-mode" class="btn hidden" title="Toggle 3D / 2D">3D</button>
         <button id="btn-fullscreen" class="btn" title="Fullscreen">⛶ Full</button>
-        <button id="btn-lang" class="btn">हिं / EN</button>
+        
         <button id="btn-contrast" class="btn" title="High Contrast">◐</button>
         <button id="btn-sound" class="btn" title="Toggle Audio">🔊</button>
       </div>
@@ -42,8 +44,8 @@
     <section id="view-home">
       <div class="home-hero">
         <h1>PALTU! Chess Universe</h1>
-        <p id="hero-sub">Full 3D Blender-Sculpted Chess Universe • PC, Tablet &amp; Mobile • ₹0</p>
-        <div class="hero-3d-box"><div id="hero-3d-host" class="three-host"></div></div>
+        <p id="hero-sub">Two Worlds. One 3D Chess Universe — Cross-Platform Play</p>
+        <div class="hero-3d-box"><div id="hero-3d-host" class="three-host"></div><div class="hero-tag">DRAG TO ORBIT 3D • PINCH TO ZOOM</div></div>
       </div>
       <div class="mode-grid">
         <div class="mode-card real">
@@ -66,7 +68,7 @@
 
       <div class="tray" style="margin-top:16px;text-align:center;">
         <strong style="font-size:0.95rem;">📲 Download / Install PALTU Chess App</strong>
-        <p class="hint" style="margin:0;">Install directly on Android, PC or Tablet (offline ready).</p>
+        <p class="hint" style="margin:0;">Install directly on Android, iOS, Tablet or PC for fullscreen offline play.</p>
         <div class="pill-row" style="justify-content:center;margin-top:4px;">
           <button id="btn-install-app" class="btn primary-real">📲 Install App (Android / PC)</button>
           
@@ -83,7 +85,7 @@
       </div>
       <div class="studio-grid">
         <div class="tray"><strong>Piece Finish &amp; 3D Model</strong><div id="st-skins" class="chip-row"></div></div>
-        <div class="tray"><strong>C. Base / Stand Style (7 Styles)</strong><div id="st-base" class="chip-row"></div></div>
+        <div class="tray"><strong>Piece Base / Stand (7 Styles)</strong><div id="st-base" class="chip-row"></div></div>
         <div class="tray">
           <strong>White Team Color</strong>
           <div id="st-white" class="chip-row"></div>
@@ -95,7 +97,7 @@
           <label class="hint" style="display:flex;align-items:center;gap:8px;">Custom: <input id="cp-black" type="color" value="#18181b"></label>
         </div>
         <div class="tray">
-          <strong>B. Board Theme (9+ Varieties)</strong>
+          <strong>Board Theme (9+ Varieties)</strong>
           <div id="st-board" class="chip-row"></div>
           <div class="pill-row">
             <label class="hint">Light <input id="cp-light" type="color" value="#f5f5f4"></label>
@@ -104,7 +106,7 @@
           </div>
         </div>
         <div class="tray">
-          <strong>3D Background &amp; Arena (6 Scenes + Custom)</strong>
+          <strong>3D Arena &amp; Backdrop (6 Scenes + Custom)</strong>
           <div id="st-env" class="chip-row"></div>
           <div class="pill-row">
             <label class="hint">Sky <input id="cp-env-bg" type="color" value="#1c140e"></label>

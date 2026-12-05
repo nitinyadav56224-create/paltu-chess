@@ -16,7 +16,7 @@ import { STUDIO_OPTIONS, loadCosmetics, saveCosmetics, loadPresets, savePreset }
 
 const I18N = {
   en: {
-    subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
+    subtitle: "Two Worlds. One 3D Chess Universe — Cross-Platform Play",
     realTitle: "Real Chess 3D", realDesc: "Classic board & full rules: castling, en passant, promotion choice, checkmate & replay. Drag to orbit 3D!",
     physTitle: "PALTU Chess 3D", physDesc: "Flick 3D pieces to smash & knock opponents straight into their Box! Realistic 3D orbit, 10 revives & recording.",
     playReal: "Play Real Chess", playPhys: "Play PALTU Chess", back: "← Modes",
@@ -25,7 +25,7 @@ const I18N = {
     reviveTitle: "📦 White & Black Boxes / Revive (max 10)"
   },
   hi: {
-    subtitle: "Real Chess 3D & PALTU Chess 3D • PC, Tablet & Mobile • ₹0",
+    subtitle: "Two Worlds. One 3D Chess Universe — Cross-Platform Play",
     realTitle: "Real Chess 3D (असली शतरंज)", realDesc: "3D बोर्ड + असली नियम: कैसलिंग, एन-पासां, प्रमोशन, चेकमेट। खाली जगह से 3D घुमाएं!",
     physTitle: "PALTU Chess 3D (पालतू शतरंज)", physDesc: "गोटी खींचकर मारो — गिरते ही बोर्ड से हटकर साइड कटोरे में जाएगी! स्मूथ 3D ऑर्बिट + 10 रिवाइव + रिकॉर्डिंग।",
     playReal: "Real Chess खेलें", playPhys: "PALTU Chess खेलें", back: "← मोड",
@@ -228,7 +228,7 @@ function applyLang() {
   $("btn-phys-reset").textContent = t("reset");
   $("phys-hint").textContent = t("physHint");
   $("revive-heading").textContent = t("reviveTitle");
-  $("btn-lang").textContent = lang === "en" ? "हिं / EN" : "EN / हिं";
+  
   if (activeMode === "real") renderReal();
   if (activeMode === "physics") renderPhysics();
 }
@@ -548,7 +548,7 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   $("btn-phys-replay").addEventListener("click", replayLastPhysicsStrike);
   $("btn-phys-rec").addEventListener("click", toggleRecording);
-  $("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; applyLang(); });
+  
   $("btn-contrast").addEventListener("click", () => {
     document.body.classList.toggle("high-contrast");
     const hc = document.body.classList.contains("high-contrast");
@@ -587,7 +587,7 @@ window.addEventListener("DOMContentLoaded", () => {
       deferredPrompt = null;
       return;
     }
-    hint.textContent = "Chrome/Edge Menu (⋮) → 'Add to Home screen' / 'Install app' tap karein — app install ho jayega! 📲";
+    hint.textContent = "Open browser menu (⋮) and tap 'Install app' or 'Add to Home screen' for fullscreen installation.";
     hint.classList.remove("hidden");
   });
   window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); });
