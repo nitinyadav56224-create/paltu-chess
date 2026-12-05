@@ -46,9 +46,12 @@ export const STUDIO_OPTIONS = {
     { id: "custom", name: "Custom Colors", light: "#f5f5f4", dark: "#1c1917", rim: "#0369a1", tex: "matte" }
   ],
   environments: [
-    { id: "warm_studio", name: "Warm Wood Lounge", bg: "#1c140e", floor: "#2c1e14" },
-    { id: "deep_arena", name: "Obsidian Gallery", bg: "#0a0d14", floor: "#141821" },
-    { id: "daylight", name: "Sunlit Stone", bg: "#26221f", floor: "#3a3531" }
+    { id: "warm_studio", name: "Warm Wood Lounge", bg: "#1a110b", top: "#452715", floor: "#3a2415", tex: "wood", accent: "#f59e0b", stars: false, grid: false },
+    { id: "palace_hall", name: "Grand Palace Hall", bg: "#0b1120", top: "#1e3a8a", floor: "#1e293b", tex: "marble", accent: "#facc15", stars: false, grid: false },
+    { id: "cyber_arena", name: "Cyber Neon Grid", bg: "#040714", top: "#0f172a", floor: "#090d16", tex: "matte", accent: "#06b6d4", stars: true, grid: true },
+    { id: "emerald_garden", name: "Emerald Terrace", bg: "#051b14", top: "#064e3b", floor: "#1b3328", tex: "marble", accent: "#34d399", stars: false, grid: false },
+    { id: "starry_cosmos", name: "Starry Night Sky", bg: "#03040c", top: "#1e1b4b", floor: "#111827", tex: "matte", accent: "#a855f7", stars: true, grid: false },
+    { id: "custom", name: "Custom Backdrop", bg: "#1c140e", top: "#3b2618", floor: "#2c1e14", tex: "wood", accent: "#38bdf8", stars: false, grid: false }
   ]
 };
 
@@ -63,7 +66,9 @@ export const DEFAULT_COSMETICS = {
   customDark: "#1c1917",
   customRim: "#0369a1",
   customWhiteHex: "#fef3c7",
-  customBlackHex: "#18181b"
+  customBlackHex: "#18181b",
+  customEnvBg: "#1c140e",
+  customEnvFloor: "#3b2618"
 };
 
 export function loadCosmetics() {

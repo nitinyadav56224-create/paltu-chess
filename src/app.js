@@ -476,6 +476,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("cp-black")?.addEventListener("input", (e) => { cosmetics.blackColor = "custom"; cosmetics.customBlackHex = e.target.value; syncStudioNow(); });
   $("cp-light")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customLight = e.target.value; syncStudioNow(); });
   $("cp-dark")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customDark = e.target.value; syncStudioNow(); });
+  $("cp-env-bg")?.addEventListener("input", (e) => { cosmetics.environment = "custom"; cosmetics.customEnvBg = e.target.value; syncStudioNow(); });
+  $("cp-env-floor")?.addEventListener("input", (e) => { cosmetics.environment = "custom"; cosmetics.customEnvFloor = e.target.value; syncStudioNow(); });
   $("cp-rim")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customRim = e.target.value; syncStudioNow(); });
   $("btn-save-preset")?.addEventListener("click", () => {
     const nm = ($("preset-name").value || "").trim() || `Style ${loadPresets().length + 1}`;

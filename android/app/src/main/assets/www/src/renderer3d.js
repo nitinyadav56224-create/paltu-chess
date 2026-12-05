@@ -1,10 +1,10 @@
 // PALTU! Chess Universe — Photorealistic PBR 3D Renderer (Blender GLB + RoomEnvironment IBL + Procedural Wood/Marble/Carbon + 7 Stand Styles)
 import { STUDIO_OPTIONS, DEFAULT_COSMETICS } from "./studio.js";
 
-const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-const ORBIT_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js";
-const GLTF_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
-const ROOM_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
+const THREE_CDN = "three";
+const ORBIT_CDN = "three/addons/controls/OrbitControls.js";
+const GLTF_CDN = "three/addons/loaders/GLTFLoader.js";
+const ROOM_CDN = "three/addons/environments/RoomEnvironment.js";
 
 export class Paltu3DRenderer {
   constructor(container) {
@@ -20,6 +20,8 @@ export class Paltu3DRenderer {
     this.pieceGroup = null;
     this.aimGroup = null;
     this.bowlGroup = null;
+    this.backdropGroup = null;
+    this.skyDome = null;
     this.pieceMeshes = new Map();
     this.bowlTransitions = new Map();
     this.flipped = false;
@@ -244,6 +246,8 @@ export class Paltu3DRenderer {
     this.bowlGroup.add(bowlMesh);
     this.scene.add(this.bowlGroup);
 
+    this.backdropGroup = new T.Group();
+    this.scene.add(this.backdropGroup);
     this.highlightGroup = new T.Group();
     this.pieceGroup = new T.Group();
     this.aimGroup = new T.Group();
@@ -256,6 +260,84 @@ export class Paltu3DRenderer {
     return true;
   }
 
+
+  buildSkyGradientTex(bottomHex, topHex) {
+    const T = this.THREE;
+    const c = document.createElement("canvas");
+    c.width = 4; c.height = 256;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, topHex);
+    g.addColorStop(0.55, bottomHex);
+    g.addColorStop(1, bottomHex);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 4, 256);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+
+  rebuildBackdrop(env, customBg, customFloor) {
+    if (!this.backdropGroup) return;
+    const T = this.THREE;
+    this.backdropGroup.clear();
+    const bgHex = env.id === "custom" ? customBg : env.bg;
+    const topHex = env.id === "custom" ? customFloor : env.top;
+    const floorHex = env.id === "custom" ? customFloor : env.floor;
+
+    this.scene.background = new T.Color(bgHex);
+    if (this.scene.fog) this.scene.fog.color.set(bgHex);
+
+    // Panoramic 3D Gradient Sky Dome
+    const dome = new T.Mesh(
+      new T.SphereGeometry(28, 32, 20),
+      new T.MeshBasicMaterial({ map: this.buildSkyGradientTex(bgHex, topHex), side: T.BackSide, depthWrite: false })
+    );
+    this.backdropGroup.add(dome);
+
+    // Rich Textured Tabletop Surface
+    if (this.floorMesh) {
+      this.floorMesh.material.color.set(floorHex);
+      this.floorMesh.material.map = (env.tex === "wood" || env.tex === "marble") ? this.makeProceduralTexture(env.tex) : null;
+      this.floorMesh.material.roughness = env.tex === "marble" ? 0.22 : 0.62;
+      this.floorMesh.material.needsUpdate = true;
+    }
+
+    // Glowing Halo Ring around board on table
+    const halo = new T.Mesh(
+      new T.RingGeometry(6.9, 7.12, 64),
+      new T.MeshBasicMaterial({ color: env.accent, transparent: true, opacity: 0.45, side: T.DoubleSide })
+    );
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.y = -0.34;
+    this.backdropGroup.add(halo);
+
+    // Optional Cyber Grid
+    if (env.grid) {
+      const grid = new T.GridHelper(34, 34, env.accent, 0x1e293b);
+      grid.position.y = -0.345;
+      this.backdropGroup.add(grid);
+    }
+
+    // Floating Atmospheric Bokeh / Star Particles (makes 3D depth pop immediately!)
+    const count = env.stars ? 260 : 80;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const ang = (i * 2.39996) % (Math.PI * 2);
+      const rad = 7.5 + (i % 15) * 0.9;
+      pos[i * 3] = Math.cos(ang) * rad;
+      pos[i * 3 + 1] = 0.4 + ((i * 7) % 100) * 0.11;
+      pos[i * 3 + 2] = Math.sin(ang) * rad;
+    }
+    const ptsGeo = new T.BufferGeometry();
+    ptsGeo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    const pts = new T.Points(
+      ptsGeo,
+      new T.PointsMaterial({ color: env.stars ? "#ffffff" : env.accent, size: env.stars ? 0.14 : 0.22, transparent: true, opacity: 0.72 })
+    );
+    this.backdropGroup.add(pts);
+  }
+
   applyCosmetics(cfg) {
     this.cosmetics = { ...DEFAULT_COSMETICS, ...(cfg || {}) };
     if (!this.ready && !this.scene) return;
@@ -266,9 +348,7 @@ export class Paltu3DRenderer {
     const darkCol = this.cosmetics.boardTheme === "custom" ? this.cosmetics.customDark : bt.dark;
     const rimCol = this.cosmetics.boardTheme === "custom" ? this.cosmetics.customRim : bt.rim;
 
-    this.scene.background.set(env.bg);
-    if (this.scene.fog) this.scene.fog.color.set(env.bg);
-    if (this.floorMesh) this.floorMesh.material.color.set(env.floor);
+    this.rebuildBackdrop(env, this.cosmetics.customEnvBg || "#1c140e", this.cosmetics.customEnvFloor || "#3b2618");
     if (this.outerRimMesh) this.outerRimMesh.material.color.set(rimCol);
 
     const tex = (bt.tex === "wood" || bt.tex === "marble" || bt.tex === "carbon") ? this.makeProceduralTexture(bt.tex) : null;
