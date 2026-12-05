@@ -848,8 +848,12 @@ function bootApp() {
       deferredPrompt = null;
       return;
     }
-    hint.textContent = "Open browser menu (⋮) and tap 'Install app' or 'Add to Home screen' for fullscreen installation.";
-    hint.classList.remove("hidden");
+    if (hint) {
+      hint.innerHTML = "<strong>Tap Chrome menu (⋮ top-right) → Add to Home screen → Install</strong> (or refresh once so the popup appears).";
+      hint.style.color = "#fde68a";
+      hint.classList.remove("hidden");
+      hint.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
   });
   window.addEventListener("resize", () => { real3D?.resize(); phys3D?.resize(); hero3D?.resize(); studio3D?.resize(); });
   setupInputs();

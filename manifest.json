@@ -1,17 +1,30 @@
 {
-  "name": "PALTU Chess",
+  "name": "PALTU! Chess Universe",
   "short_name": "PALTU Chess",
-  "description": "3D Real Chess & Carrom-Style 3D Physics Chess",
-  "start_url": "/",
+  "description": "Real Chess 3D & PALTU Physics Chess 3D",
+  "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
-  "background_color": "#161311",
-  "theme_color": "#0369a1",
+  "background_color": "#0b101e",
+  "theme_color": "#0b101e",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "orientation": "any"

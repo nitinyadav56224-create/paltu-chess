@@ -1,4 +1,4 @@
-const CACHE = "paltu-chess-v10";
+const CACHE = "paltu-chess-v11";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./manifest.json", "./icon.svg",
   "./src/app.js", "./src/real-chess.js", "./src/physics-chess.js",
