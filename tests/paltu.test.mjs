@@ -91,7 +91,7 @@ test("Design Studio Fairness: cosmetics never modify Physics Chess mass, radius,
   const pg1 = new PhysicsChessEngine();
   const pg2 = new PhysicsChessEngine();
   assert.deepEqual(STUDIO_OPTIONS.pieceSkins.length >= 3, true);
-  assert.equal(DEFAULT_COSMETICS.pieceSkin, "blender");
+  assert.equal(DEFAULT_COSMETICS.pieceSkin, "blender_wood");
   assert.deepEqual(
     pg1.pieces.map((p) => ({ id: p.id, mass: p.mass, radius: p.radius, stability: p.stability })),
     pg2.pieces.map((p) => ({ id: p.id, mass: p.mass, radius: p.radius, stability: p.stability }))

@@ -1,50 +1,74 @@
-// PALTU! Chess Universe — Design Studio (Cosmetic Only — strictly isolated from Physics parameters)
+// PALTU! Chess Universe — Design Studio v2 (Cosmetic Only — strictly isolated from Physics parameters)
 
 export const STUDIO_OPTIONS = {
   pieceSkins: [
-    { id: "blender", name: "Blender Sculpted (.glb)" },
-    { id: "staunton", name: "Classic Staunton" },
-    { id: "modern", name: "Modern Cylinder" },
-    { id: "royal", name: "Royal Crown" }
+    { id: "blender_wood", name: "Carved Wood (Blender)", geom: "blender", finish: "wood" },
+    { id: "blender_gold", name: "Royal Gold & Obsidian", geom: "blender", finish: "metallic" },
+    { id: "blender_crystal", name: "Crystal Glass", geom: "blender", finish: "crystal" },
+    { id: "blender", name: "Tournament Matte", geom: "blender", finish: "matte" },
+    { id: "modern", name: "Futuristic Cylinder", geom: "modern", finish: "metallic" }
+  ],
+  baseStyles: [
+    { id: "classic_ring", name: "Classic Ring" },
+    { id: "gold_ring", name: "Gold Ring" },
+    { id: "wooden_base", name: "Wooden Base" },
+    { id: "marble_base", name: "Marble Base" },
+    { id: "neon_glow", name: "Neon Glow" },
+    { id: "crystal_base", name: "Crystal Base" },
+    { id: "no_base", name: "No Base" }
   ],
   teamColors: {
     w: [
-      { id: "ivory", name: "Ivory Cream", hex: 0xfef3c7, accent: 0x15803d },
-      { id: "marble", name: "Pure Marble", hex: 0xf8fafc, accent: 0x0284c7 },
-      { id: "gold", name: "Imperial Gold", hex: 0xfde047, accent: 0x92400e },
-      { id: "ice", name: "Glacier Ice", hex: 0xbae6fd, accent: 0x0369a1 }
+      { id: "ivory", name: "Ivory Cream", hex: "#fef3c7", accent: "#15803d" },
+      { id: "gold", name: "Royal Gold", hex: "#facc15", accent: "#78350f" },
+      { id: "marble", name: "White Marble", hex: "#f8fafc", accent: "#0284c7" },
+      { id: "oak", name: "Warm Maple", hex: "#e7c697", accent: "#78350f" },
+      { id: "ice", name: "Crystal Silver", hex: "#e0f2fe", accent: "#38bdf8" }
     ],
     b: [
-      { id: "ebony", name: "Ebony Charcoal", hex: 0x18181b, accent: 0xd97706 },
-      { id: "navy", name: "Midnight Navy", hex: 0x0f172a, accent: 0x38bdf8 },
-      { id: "crimson", name: "Ruby Crimson", hex: 0x7f1d1d, accent: 0xfca5a5 },
-      { id: "emerald", name: "Jade Emerald", hex: 0x064e3b, accent: 0x6ee7b7 }
+      { id: "ebony", name: "Ebony Charcoal", hex: "#18181b", accent: "#d97706" },
+      { id: "walnut", name: "Dark Walnut", hex: "#5c3317", accent: "#d97706" },
+      { id: "obsidian", name: "Obsidian Gold", hex: "#09090b", accent: "#facc15" },
+      { id: "emerald", name: "Emerald Jade", hex: "#064e3b", accent: "#6ee7b7" },
+      { id: "crimson", name: "Ruby Crimson", hex: "#7f1d1d", accent: "#fca5a5" }
     ]
   },
   boardThemes: [
-    { id: "classic_blue", name: "Tournament Blue", light: 0xf5f5f4, dark: 0x1c1917, rim: 0x0369a1 },
-    { id: "royal_wood", name: "Royal Walnut", light: 0xfde68a, dark: 0x78350f, rim: 0x451a03 },
-    { id: "navy_gold", name: "Grandmaster Navy", light: 0xe2e8f0, dark: 0x1e293b, rim: 0xd97706 },
-    { id: "cyber_neon", name: "Cyber Arena", light: 0x334155, dark: 0x09090b, rim: 0x0ea5e9 }
+    { id: "classic_wood", name: "Classic Wooden", light: "#e7c697", dark: "#5c3317", rim: "#3f200d", tex: "wood" },
+    { id: "emerald_marble", name: "Emerald Green", light: "#ecfdf5", dark: "#065f46", rim: "#064e3b", tex: "marble" },
+    { id: "royal_gold", name: "Royal Gold", light: "#fef9c3", dark: "#18181b", rim: "#ca8a04", tex: "marble" },
+    { id: "black_marble", name: "Black Marble", light: "#cbd5e1", dark: "#09090b", rim: "#27272a", tex: "marble" },
+    { id: "white_marble", name: "White Marble", light: "#ffffff", dark: "#64748b", rim: "#94a3b8", tex: "marble" },
+    { id: "dark_glass", name: "Dark Glass", light: "#94a3b8", dark: "#0f172a", rim: "#1e293b", tex: "glass" },
+    { id: "carbon_fiber", name: "Carbon Fiber", light: "#3f3f46", dark: "#09090b", rim: "#18181b", tex: "carbon" },
+    { id: "cyber_neon", name: "Cyber Neon", light: "#1e293b", dark: "#020617", rim: "#06b6d4", tex: "neon" },
+    { id: "classic_blue", name: "Tournament Blue", light: "#f5f5f4", dark: "#1c1917", rim: "#0369a1", tex: "matte" },
+    { id: "custom", name: "Custom Colors", light: "#f5f5f4", dark: "#1c1917", rim: "#0369a1", tex: "matte" }
   ],
   environments: [
-    { id: "warm_studio", name: "Warm Studio", bg: 0x1f1a17, floor: 0x2a231e },
-    { id: "deep_navy", name: "Deep Arena", bg: 0x0a1022, floor: 0x111827 },
-    { id: "daylight", name: "Daylight Stone", bg: 0x292524, floor: 0x3f3a36 }
+    { id: "warm_studio", name: "Warm Wood Lounge", bg: "#1c140e", floor: "#2c1e14" },
+    { id: "deep_arena", name: "Obsidian Gallery", bg: "#0a0d14", floor: "#141821" },
+    { id: "daylight", name: "Sunlit Stone", bg: "#26221f", floor: "#3a3531" }
   ]
 };
 
 export const DEFAULT_COSMETICS = {
-  pieceSkin: "blender",
-  whiteColor: "ivory",
-  blackColor: "ebony",
-  boardTheme: "classic_blue",
-  environment: "warm_studio"
+  pieceSkin: "blender_wood",
+  baseStyle: "wooden_base",
+  whiteColor: "oak",
+  blackColor: "walnut",
+  boardTheme: "classic_wood",
+  environment: "warm_studio",
+  customLight: "#f5f5f4",
+  customDark: "#1c1917",
+  customRim: "#0369a1",
+  customWhiteHex: "#fef3c7",
+  customBlackHex: "#18181b"
 };
 
 export function loadCosmetics() {
   try {
-    const raw = localStorage.getItem("paltu_cosmetics_v1");
+    const raw = localStorage.getItem("paltu_cosmetics_v2");
     return raw ? { ...DEFAULT_COSMETICS, ...JSON.parse(raw) } : { ...DEFAULT_COSMETICS };
   } catch {
     return { ...DEFAULT_COSMETICS };
@@ -52,12 +76,12 @@ export function loadCosmetics() {
 }
 
 export function saveCosmetics(cfg) {
-  try { localStorage.setItem("paltu_cosmetics_v1", JSON.stringify(cfg)); } catch {}
+  try { localStorage.setItem("paltu_cosmetics_v2", JSON.stringify(cfg)); } catch {}
 }
 
 export function loadPresets() {
   try {
-    const raw = localStorage.getItem("paltu_presets_v1");
+    const raw = localStorage.getItem("paltu_presets_v2");
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -67,7 +91,7 @@ export function loadPresets() {
 export function savePreset(name, cfg) {
   const list = loadPresets().filter((p) => p.name !== name);
   list.unshift({ name, cfg: { ...cfg }, savedAt: new Date().toISOString() });
-  const trimmed = list.slice(0, 6);
-  try { localStorage.setItem("paltu_presets_v1", JSON.stringify(trimmed)); } catch {}
+  const trimmed = list.slice(0, 8);
+  try { localStorage.setItem("paltu_presets_v2", JSON.stringify(trimmed)); } catch {}
   return trimmed;
 }

@@ -137,6 +137,7 @@ function renderStudio() {
     }
   };
   mkChips("st-skins", STUDIO_OPTIONS.pieceSkins, cosmetics.pieceSkin, "pieceSkin");
+  mkChips("st-base", STUDIO_OPTIONS.baseStyles, cosmetics.baseStyle, "baseStyle");
   mkChips("st-white", STUDIO_OPTIONS.teamColors.w, cosmetics.whiteColor, "whiteColor");
   mkChips("st-black", STUDIO_OPTIONS.teamColors.b, cosmetics.blackColor, "blackColor");
   mkChips("st-board", STUDIO_OPTIONS.boardThemes, cosmetics.boardTheme, "boardTheme");
@@ -464,6 +465,18 @@ window.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-nav-jump]").forEach((b) => b.addEventListener("click", () => setMode(b.getAttribute("data-nav-jump"))));
   $("btn-multi-real")?.addEventListener("click", () => setMode("real"));
   $("btn-multi-phys")?.addEventListener("click", () => setMode("physics"));
+  const syncStudioNow = () => {
+    saveCosmetics(cosmetics);
+    real3D?.applyCosmetics(cosmetics); phys3D?.applyCosmetics(cosmetics);
+    hero3D?.applyCosmetics(cosmetics); hero3D?.syncRealBoard(realGame.board, null, []);
+    studio3D?.applyCosmetics(cosmetics); studio3D?.syncRealBoard(realGame.board, null, []);
+    renderStudio();
+  };
+  $("cp-white")?.addEventListener("input", (e) => { cosmetics.whiteColor = "custom"; cosmetics.customWhiteHex = e.target.value; syncStudioNow(); });
+  $("cp-black")?.addEventListener("input", (e) => { cosmetics.blackColor = "custom"; cosmetics.customBlackHex = e.target.value; syncStudioNow(); });
+  $("cp-light")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customLight = e.target.value; syncStudioNow(); });
+  $("cp-dark")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customDark = e.target.value; syncStudioNow(); });
+  $("cp-rim")?.addEventListener("input", (e) => { cosmetics.boardTheme = "custom"; cosmetics.customRim = e.target.value; syncStudioNow(); });
   $("btn-save-preset")?.addEventListener("click", () => {
     const nm = ($("preset-name").value || "").trim() || `Style ${loadPresets().length + 1}`;
     savePreset(nm, cosmetics);

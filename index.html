@@ -73,10 +73,27 @@
         <p class="hint" style="margin:0;">Customize your 3D piece skins, White &amp; Black team colors, board theme, and environment. Saved presets apply live to both modes.</p>
       </div>
       <div class="studio-grid">
-        <div class="tray"><strong>Piece Skin</strong><div id="st-skins" class="chip-row"></div></div>
-        <div class="tray"><strong>White Team Color</strong><div id="st-white" class="chip-row"></div></div>
-        <div class="tray"><strong>Black Team Color</strong><div id="st-black" class="chip-row"></div></div>
-        <div class="tray"><strong>Board Theme</strong><div id="st-board" class="chip-row"></div></div>
+        <div class="tray"><strong>Piece Finish &amp; 3D Model</strong><div id="st-skins" class="chip-row"></div></div>
+        <div class="tray"><strong>C. Base / Stand Style (7 Styles)</strong><div id="st-base" class="chip-row"></div></div>
+        <div class="tray">
+          <strong>White Team Color</strong>
+          <div id="st-white" class="chip-row"></div>
+          <label class="hint" style="display:flex;align-items:center;gap:8px;">Custom: <input id="cp-white" type="color" value="#fef3c7"></label>
+        </div>
+        <div class="tray">
+          <strong>Black Team Color</strong>
+          <div id="st-black" class="chip-row"></div>
+          <label class="hint" style="display:flex;align-items:center;gap:8px;">Custom: <input id="cp-black" type="color" value="#18181b"></label>
+        </div>
+        <div class="tray">
+          <strong>B. Board Theme (9+ Varieties)</strong>
+          <div id="st-board" class="chip-row"></div>
+          <div class="pill-row">
+            <label class="hint">Light <input id="cp-light" type="color" value="#f5f5f4"></label>
+            <label class="hint">Dark <input id="cp-dark" type="color" value="#1c1917"></label>
+            <label class="hint">Border <input id="cp-rim" type="color" value="#0369a1"></label>
+          </div>
+        </div>
         <div class="tray"><strong>Environment</strong><div id="st-env" class="chip-row"></div></div>
         <div class="tray">
           <strong>Saved Presets</strong>
