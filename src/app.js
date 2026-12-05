@@ -3,7 +3,7 @@ import { OnlineRoomClient } from "./net-multiplayer.js";
 // PWA Install & Service Worker
 let deferredPrompt = null;
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -735,7 +735,7 @@ function setupInputs() {
   }
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+function bootApp() {
   $("btn-play-real").addEventListener("click", () => setMode("real"));
   document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => setMode(b.getAttribute("data-nav"))));
   document.querySelectorAll("[data-nav-jump]").forEach((b) => b.addEventListener("click", () => setMode(b.getAttribute("data-nav-jump"))));
@@ -858,4 +858,6 @@ window.addEventListener("DOMContentLoaded", () => {
   syncBotButtons();
   syncPlayerButtons();
   setMode("home");
-});
+
+}
+if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", bootApp); else bootApp();

@@ -94,14 +94,14 @@ export class Paltu3DRenderer {
       const types = ["P", "R", "N", "B", "Q", "K"];
       await Promise.all(types.map(async (sym) => {
         try {
-          const gltf = await loader.loadAsync(`/models/${sym}.glb`);
+          const gltf = await loader.loadAsync(`./models/${sym}.glb`);
           this.glbTemplates[sym] = gltf.scene;
         } catch (err) {
           console.warn(`GLB ${sym} fallback:`, err);
         }
       }));
       try {
-        const hg = await loader.loadAsync("/models/player_human.glb");
+        const hg = await loader.loadAsync("./models/player_human.glb");
         this.humanTemplate = hg.scene;
         this.humanTemplate.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       } catch (err) {
@@ -275,10 +275,10 @@ export class Paltu3DRenderer {
     this.aimGroup = new T.Group();
     this.scene.add(this.highlightGroup, this.pieceGroup, this.aimGroup);
 
-    await this.preloadBlenderModels();
-    this.applyCosmetics(this.cosmetics);
     this.ready = true;
+    this.applyCosmetics(this.cosmetics);
     this.startLoop();
+    this.preloadBlenderModels().then(() => { this.applyCosmetics(this.cosmetics); if (this.lastRealBoard) this.syncRealBoard(this.lastRealBoard, null, []); });
     return true;
   }
 
@@ -768,9 +768,6 @@ export class Paltu3DRenderer {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     const loop = () => {
       if (!this.ready) return;
-      if (this.controls) {
-        this.controls.autoRotate = this.autoRotate;
-        this.controls.autoRotateSpeed = 1.4;
       if (this.playerAvatars) {
         const now = performance.now();
         for (const side of ["w", "b"]) {
@@ -788,7 +785,6 @@ export class Paltu3DRenderer {
             if (p >= 1) {
               av.anim = null;
             } else {
-              // 3-phase human chess move: 0..0.3 reach source, 0.3..0.75 carry piece from->to, 0.75..1.0 retract!
               const dirSign = side === "w" ? 1 : -1;
               let wx = av.anim.toX, wz = av.anim.toZ, reachAmt = 1;
               if (p < 0.3) {
@@ -800,12 +796,9 @@ export class Paltu3DRenderer {
                 wx = av.anim.fromX + (av.anim.toX - av.anim.fromX) * k;
                 wz = av.anim.fromZ + (av.anim.toZ - av.anim.fromZ) * k;
                 reachAmt = 1.0;
-                // Visually glide & lift the target piece mesh underneath the hand!
-                if (av.anim.targetSquareKey) {
-                  const pm = this.pieceMeshes.find((m) => m.userData.sqKey === av.anim.targetSquareKey);
-                  if (pm) {
-                    pm.position.set(wx, Math.sin(k * Math.PI) * 0.45, wz);
-                  }
+                if (av.anim.targetSquareKey && this.pieceGroup) {
+                  const pm = this.pieceGroup.children.find((m) => m.userData?.sqKey === av.anim.targetSquareKey);
+                  if (pm) pm.position.set(wx, Math.sin(k * Math.PI) * 0.45, wz);
                 }
               } else {
                 const k = 1 - (p - 0.75) / 0.25;
@@ -820,7 +813,6 @@ export class Paltu3DRenderer {
               headYaw = shYaw * 0.5;
             }
           }
-          // Blender Z-up -> glTF rotation axes
           av.bodyPivot.rotation.x += (-lean - av.bodyPivot.rotation.x) * 0.2;
           av.shoulder.rotation.x += (-shPitch - av.shoulder.rotation.x) * 0.22;
           av.shoulder.rotation.z += (shYaw - av.shoulder.rotation.z) * 0.22;
@@ -831,22 +823,6 @@ export class Paltu3DRenderer {
       if (this.controls) {
         this.controls.autoRotate = this.autoRotate;
         this.controls.autoRotateSpeed = 1.4;
-      if (this.playerAvatars) {
-        const now = performance.now();
-        for (const side of ["w", "b"]) {
-          const av = this.playerAvatars[side];
-          if (!av) continue;
-          const reaching = now < av.reachUntil;
-          const t = now * 0.002 + av.phase;
-          const goalLean = reaching ? 0.34 : Math.sin(t) * 0.025;
-          const goalArmX = reaching ? -0.92 : 0.05 * Math.sin(t);
-          const goalArmY = reaching ? av.targetYaw : 0;
-          av.bodyPivot.rotation.x += (goalLean - av.bodyPivot.rotation.x) * 0.14;
-          av.armPivot.rotation.x += (goalArmX - av.armPivot.rotation.x) * 0.18;
-          av.armPivot.rotation.y += (goalArmY - av.armPivot.rotation.y) * 0.16;
-          av.headPivot.rotation.y += ((reaching ? av.targetYaw * 0.6 : Math.sin(t * 0.6) * 0.08) - av.headPivot.rotation.y) * 0.1;
-        }
-      }
         this.controls.update();
       }
       const now = performance.now();
@@ -1031,6 +1007,7 @@ export class Paltu3DRenderer {
   }
 
   syncRealBoard(board, selected, legalMoves = []) {
+    this.lastRealBoard = board;
     if (!this.ready) return;
     const T = this.THREE;
     this.bowlGroup.visible = false;
