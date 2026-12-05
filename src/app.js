@@ -1,3 +1,4 @@
+import { OnlineRoomClient } from "./net-multiplayer.js";
 
 // PWA Install & Service Worker
 let deferredPrompt = null;
@@ -49,6 +50,7 @@ let phys3D = null;
 let realSelected = null;
 let realFlipped = false;
 let orbitLocked = false;
+let camPreset = "classic";
 let vsBotMode = true;
 let botTimer = null;
 let pendingPromo = null;
@@ -91,6 +93,90 @@ function syncOrbitUI() {
   phys3D?.setOrbitEnabled(!orbitLocked);
 }
 
+
+function syncPlayerButtons() {
+  const on = cosmetics.playerMode !== "none" && cosmetics.tableProp !== "minimal";
+  const txt = on ? "👤 Players: ON" : "👤 Players: OFF";
+  for (const id of ["btn-real-players", "btn-phys-players"]) {
+    const el = $(id);
+    if (el) el.textContent = txt;
+  }
+}
+function togglePlayersVisibility() {
+  if (cosmetics.tableProp === "minimal") {
+    cosmetics = saveCosmetics({ ...cosmetics, tableProp: "lounge", playerMode: "both" });
+  } else {
+    cosmetics = saveCosmetics({ ...cosmetics, playerMode: cosmetics.playerMode === "none" ? "both" : "none" });
+  }
+  applyCosmeticsToAll();
+  syncPlayerButtons();
+  renderStudioUI();
+}
+
+
+const CAM_PRESETS = [
+  { id: "classic", label: "Classic" },
+  { id: "top", label: "Top-Down" },
+  { id: "pov", label: "Player POV" },
+  { id: "side", label: "Side Table" }
+];
+function cycleCameraPreset() {
+  const idx = CAM_PRESETS.findIndex((c) => c.id === camPreset);
+  const next = CAM_PRESETS[(idx + 1) % CAM_PRESETS.length];
+  camPreset = next.id;
+  for (const id of ["btn-real-cam", "btn-phys-cam", "btn-fs-real-cam", "btn-fs-phys-cam"]) {
+    const el = $(id);
+    if (el) el.textContent = `🎥 ${next.label}`;
+  }
+  real3D?.setCameraPreset(camPreset, realFlipped);
+  phys3D?.setCameraPreset(camPreset, false);
+}
+
+const roomClient = new OnlineRoomClient(
+  (msg) => {
+    if (msg.kind === "REAL_MOVE") {
+      if (use3D && real3D?.ready) real3D.triggerPlayerReach(realGame.turn, msg.to[1] - 3.5, msg.to[0] - 3.5);
+      const res = realGame.makeMove(msg.from[0], msg.from[1], msg.to[0], msg.to[1], msg.promo || "Q");
+      if (res.ok) { sfx.playMove(); renderReal(); }
+    } else if (msg.kind === "PHYS_STRIKE") {
+      const piece = physGame.pieces.find((p) => p.id === msg.pieceId);
+      if (piece && use3D && phys3D?.ready) phys3D.triggerPlayerReach(piece.owner, (piece.x / BOARD_SIZE) * 8 - 4, (piece.y / BOARD_SIZE) * 8 - 4);
+      const res = physGame.applyStrike(msg.pieceId, msg.dragX, msg.dragY);
+      if (res.ok) {
+        sfx.playStrike(0.8);
+        if (res.events.some((e) => e.type === "FALLEN")) sfx.playTopple();
+        $("phys-feed").textContent = res.events.map((e) => e.detail).slice(0, 2).join(" • ") || "Opponent struck!";
+        renderPhysics();
+      }
+    } else if (msg.kind === "PHYS_REVIVE") {
+      const rv = physGame.revivePiece(msg.owner, msg.pieceId);
+      if (rv.ok) { sfx.playRevive(); renderPhysics(); }
+    } else if (msg.kind === "RESET_REAL") {
+      realGame.reset(); realSelected = null; renderReal();
+    } else if (msg.kind === "RESET_PHYS") {
+      physGame.reset(); renderPhysics();
+    }
+  },
+  (statusText) => {
+    const el = $("online-status");
+    if (el) el.textContent = statusText;
+  }
+);
+
+function startOnlineRoom(mode, isHost) {
+  let code = ($("room-code-input")?.value || "").trim().toUpperCase();
+  if (isHost || !code) code = "PALTU-" + Math.floor(1000 + Math.random() * 9000);
+  if ($("room-code-input")) $("room-code-input").value = code;
+  vsBotMode = false;
+  syncBotButtons();
+  const role = isHost ? "w" : "b";
+  roomClient.connect(code, role);
+  $("btn-copy-room")?.classList.remove("hidden");
+  $("btn-leave-room")?.classList.remove("hidden");
+  if (mode === "real") { realGame.reset(); realFlipped = !isHost; setMode("real"); }
+  else { physGame.reset(); setMode("physics"); }
+}
+
 function syncBotButtons() {
   const txt = vsBotMode ? "🤖 vs Bot: ON" : "👥 2-Player";
   for (const id of ["btn-real-bot", "btn-phys-bot"]) {
@@ -100,8 +186,10 @@ function syncBotButtons() {
 }
 function toggleBotMode() {
   vsBotMode = !vsBotMode;
+  if (roomClient.connected) return;
   if (botTimer) { clearTimeout(botTimer); botTimer = null; }
   syncBotButtons();
+  syncPlayerButtons();
   scheduleBotIfNeeded();
 }
 
@@ -188,7 +276,9 @@ function scheduleBotIfNeeded() {
       if (use3D && real3D?.ready) real3D.triggerOpponentReach(mv.to[1] - 3.5, mv.to[0] - 3.5);
       const res = realGame.makeMove(mv.from[0], mv.from[1], mv.to[0], mv.to[1], "Q");
       if (res.ok) {
-        if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
+        if (roomClient.connected) roomClient.send({ kind: "REAL_MOVE", from: realSelected, to: [r, c], promo: "Q" });
+      if (use3D && real3D?.ready) real3D.triggerPlayerReach(realGame.turn === "b" ? "w" : "b", c - 3.5, r - 3.5);
+      if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
         else if (res.captured) sfx.playCapture();
         else sfx.playMove();
         renderReal();
@@ -203,6 +293,7 @@ function toggleOrbitLock() {
   orbitLocked = !orbitLocked;
   syncOrbitUI();
   syncBotButtons();
+  syncPlayerButtons();
 }
 
 function syncFullscreenHUD() {
@@ -311,6 +402,10 @@ function renderStudio() {
   mkChips("st-board", STUDIO_OPTIONS.boardThemes, cosmetics.boardTheme, "boardTheme");
   mkChips("st-env", STUDIO_OPTIONS.environments, cosmetics.environment, "environment");
   mkChips("st-props", STUDIO_OPTIONS.tableProps, cosmetics.tableProp, "tableProp");
+  mkChips("st-player-mode", STUDIO_OPTIONS.playerModes, cosmetics.playerMode || "both", "playerMode");
+  mkChips("st-p1-skin", STUDIO_OPTIONS.skinTones, cosmetics.p1Skin || "#e0a982", "p1Skin");
+  mkChips("st-p2-skin", STUDIO_OPTIONS.skinTones, cosmetics.p2Skin || "#b87a52", "p2Skin");
+  syncPlayerButtons();
   const ph = $("st-presets"); ph.innerHTML = "";
   const presets = loadPresets();
   if (presets.length === 0) ph.innerHTML = '<span class="hint">No presets saved yet.</span>';
@@ -400,6 +495,8 @@ function onRealSquareClick(r, c) {
     if (res.needsPromotion) { pendingPromo = { from: res.from, to: res.to }; $("promo-modal").classList.remove("hidden"); return; }
     if (res.ok) {
       realSelected = null;
+      if (roomClient.connected) roomClient.send({ kind: "REAL_MOVE", from: realSelected, to: [r, c], promo: "Q" });
+      if (use3D && real3D?.ready) real3D.triggerPlayerReach(realGame.turn === "b" ? "w" : "b", c - 3.5, r - 3.5);
       if (res.status === "check" || res.status === "checkmate") sfx.playCheck();
       else if (res.captured) sfx.playCapture();
       else sfx.playMove();
@@ -685,6 +782,36 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btn-phys-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-real-bot")?.addEventListener("click", toggleBotMode);
   $("btn-phys-bot")?.addEventListener("click", toggleBotMode);
+  $("btn-real-players")?.addEventListener("click", togglePlayersVisibility);
+  $("btn-phys-players")?.addEventListener("click", togglePlayersVisibility);
+  $("btn-real-cam")?.addEventListener("click", cycleCameraPreset);
+  $("btn-phys-cam")?.addEventListener("click", cycleCameraPreset);
+  $("btn-fs-real-cam")?.addEventListener("click", cycleCameraPreset);
+  $("btn-fs-phys-cam")?.addEventListener("click", cycleCameraPreset);
+  $("btn-real-zin")?.addEventListener("click", () => real3D?.zoomStep(0.82));
+  $("btn-real-zout")?.addEventListener("click", () => real3D?.zoomStep(1.20));
+  $("btn-phys-zin")?.addEventListener("click", () => phys3D?.zoomStep(0.82));
+  $("btn-phys-zout")?.addEventListener("click", () => phys3D?.zoomStep(1.20));
+  $("btn-host-real")?.addEventListener("click", () => startOnlineRoom("real", true));
+  $("btn-host-phys")?.addEventListener("click", () => startOnlineRoom("physics", true));
+  $("btn-join-real")?.addEventListener("click", () => startOnlineRoom("real", false));
+  $("btn-join-phys")?.addEventListener("click", () => startOnlineRoom("physics", false));
+  $("btn-copy-room")?.addEventListener("click", async () => {
+    const url = `${location.origin}${location.pathname}?room=${roomClient.roomCode}&mode=${activeMode === "physics" ? "physics" : "real"}`;
+    try { await navigator.clipboard.writeText(url); $("online-status").textContent = `Copied invite link for ${roomClient.roomCode}! Share with your friend.`; } catch {}
+  });
+  $("btn-leave-room")?.addEventListener("click", () => {
+    roomClient.disconnect();
+    $("online-status").textContent = "Left online room.";
+    $("btn-copy-room")?.classList.add("hidden");
+    $("btn-leave-room")?.classList.add("hidden");
+  });
+  const qp = new URLSearchParams(location.search);
+  const autoRoom = qp.get("room");
+  if (autoRoom) {
+    if ($("room-code-input")) $("room-code-input").value = autoRoom.toUpperCase();
+    startOnlineRoom(qp.get("mode") === "physics" ? "physics" : "real", false);
+  }
   $("btn-fs-real-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-fs-phys-orbit")?.addEventListener("click", toggleOrbitLock);
   $("btn-fs-real-view")?.addEventListener("click", () => real3D?.resetCamera(realFlipped));
@@ -720,5 +847,6 @@ window.addEventListener("DOMContentLoaded", () => {
   applyLang();
   syncOrbitUI();
   syncBotButtons();
+  syncPlayerButtons();
   setMode("home");
 });

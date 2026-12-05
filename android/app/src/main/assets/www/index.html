@@ -24,7 +24,7 @@
   <button id="btn-fs-global-exit" class="fs-pill fs-close hidden" style="position:fixed;top:12px;right:12px;z-index:9999;">✕ Exit Full</button>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">♟️ PALTU! <span class="badge real">3D UNIVERSE</span></div>
+      <div class="brand">♟️ PALTU! <span class="badge real">3D</span></div>
       <div class="pill-row">
         <button id="btn-view-mode" class="btn hidden" title="Toggle 3D / 2D">3D</button>
         <button id="btn-fullscreen" class="btn" title="Fullscreen">⛶ Full</button>
@@ -116,6 +116,28 @@
             <label class="hint">Table <input id="cp-env-floor" type="color" value="#3b2618"></label>
           </div>
         </div>
+                <div class="tray">
+          <strong>3D Players &amp; Outfit Studio</strong>
+          <div id="st-player-mode" class="chip-row"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;font-size:0.78rem;">
+            <div>
+              <strong>White Player (You)</strong>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+                <label>Suit <input type="color" id="st-p1-outfit" value="#1e3a8a"></label>
+                <label>Trim <input type="color" id="st-p1-trim" value="#facc15"></label>
+              </div>
+              <div id="st-p1-skin" class="chip-row" style="margin-top:6px;"></div>
+            </div>
+            <div>
+              <strong>Black Player (Opp)</strong>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+                <label>Suit <input type="color" id="st-p2-outfit" value="#7f1d1d"></label>
+                <label>Trim <input type="color" id="st-p2-trim" value="#38bdf8"></label>
+              </div>
+              <div id="st-p2-skin" class="chip-row" style="margin-top:6px;"></div>
+            </div>
+          </div>
+        </div>
         <div class="tray">
           <strong>Saved Presets</strong>
           <div class="pill-row">
@@ -128,12 +150,32 @@
     </section>
 
     <section id="view-multi" class="hidden">
-      <div class="tray">
-        <strong>🌐 Cross-Platform Multiplayer &amp; Rooms</strong>
-        <p class="hint">Local Pass-and-Play is live right now in both Real Chess 3D &amp; PALTU Chess 3D! Online matchmaking, private room codes, and server-authoritative sync require a free WebSocket backend (ready to connect in the next phase).</p>
-        <div class="pill-row">
-          <button id="btn-multi-real" class="btn primary-real">Local Match: Real Chess</button>
-          <button id="btn-multi-phys" class="btn primary-phys">Local Match: PALTU Chess</button>
+      <div class="mode-grid">
+        <div class="tray">
+          <strong>🌐 Online 1v1 Live Room (Play with Friends)</strong>
+          <p class="hint">Create a room code and share the link — two phones play Real Chess 3D or PALTU Chess 3D live together!</p>
+          <div class="pill-row" style="flex-wrap:wrap;">
+            <button id="btn-host-real" class="btn primary-real">Host Real Chess</button>
+            <button id="btn-host-phys" class="btn primary-phys">Host PALTU Chess</button>
+          </div>
+          <div class="pill-row" style="margin-top:6px;flex-wrap:wrap;">
+            <input id="room-code-input" placeholder="Enter Room Code (e.g. PALTU-4821)" style="flex:1;min-width:140px;padding:8px;border-radius:10px;border:1px solid #44403c;background:#0b1120;color:#fff;text-transform:uppercase;">
+            <button id="btn-join-real" class="btn">Join Real</button>
+            <button id="btn-join-phys" class="btn">Join PALTU</button>
+          </div>
+          <div id="online-status" class="hint" style="color:#7dd3fc;">Not in an online room.</div>
+          <div class="pill-row" style="flex-wrap:wrap;">
+            <button id="btn-copy-room" class="btn hidden">🔗 Copy Room Invite Link</button>
+            <button id="btn-leave-room" class="btn hidden">Leave Room</button>
+          </div>
+        </div>
+        <div class="tray">
+          <strong>👥 Local Pass &amp; Play / vs AI Bot</strong>
+          <p class="hint">Play right on one screen with the smart AI Bot or 2-Player mode.</p>
+          <div class="pill-row" style="flex-wrap:wrap;">
+            <button id="btn-multi-real" class="btn primary-real">Local Match: Real Chess</button>
+            <button id="btn-multi-phys" class="btn primary-phys">Local Match: PALTU Chess</button>
+          </div>
         </div>
       </div>
     </section>
@@ -178,7 +220,11 @@
             <strong id="real-status">White's Turn</strong>
             <div class="pill-row">
               <button id="btn-real-bot" class="btn primary-real">🤖 vs Bot: ON</button>
+              <button id="btn-real-players" class="btn">👤 Players: ON</button>
               <button id="btn-real-orbit" class="btn">🔄 Orbit: ON</button>
+              <button id="btn-real-cam" class="btn">🎥 Cam: Classic</button>
+              <button id="btn-real-zin" class="btn">➕</button>
+              <button id="btn-real-zout" class="btn">➖</button>
               <button id="btn-real-view" class="btn">⟲ View</button>
               <button id="btn-real-flip" class="btn">Flip</button>
               <button id="btn-real-replay" class="btn">▶ Replay</button>
@@ -186,7 +232,7 @@
             </div>
           </div>
           <div class="board-wrap">
-            <div id="fs-hud-real" class="fs-hud hidden"><button id="btn-fs-real-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-real-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-real" class="fs-pill fs-close">✕ Exit</button></div>
+            <div id="fs-hud-real" class="fs-hud hidden"><button id="btn-fs-real-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-real-cam" class="fs-pill">🎥 Classic</button><button id="btn-fs-real-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-real" class="fs-pill fs-close">✕ Exit</button></div>
             <div id="real-3d-host" class="three-host"></div>
             <div id="real-grid" class="real-grid hidden"></div>
           </div>
@@ -207,7 +253,11 @@
             <strong id="phys-status">White's Turn • W:16 vs B:16</strong>
             <div class="pill-row">
               <button id="btn-phys-bot" class="btn primary-phys">🤖 vs Bot: ON</button>
+              <button id="btn-phys-players" class="btn">👤 Players: ON</button>
               <button id="btn-phys-orbit" class="btn">🔄 Orbit: ON</button>
+              <button id="btn-phys-cam" class="btn">🎥 Cam: Classic</button>
+              <button id="btn-phys-zin" class="btn">➕</button>
+              <button id="btn-phys-zout" class="btn">➖</button>
               <button id="btn-phys-view" class="btn">⟲ View</button>
               <button id="btn-phys-rec" class="btn">⏺ Rec</button>
               <button id="btn-phys-replay" class="btn">▶ Replay</button>
@@ -215,7 +265,7 @@
             </div>
           </div>
           <div class="board-wrap">
-            <div id="fs-hud-phys" class="fs-hud hidden"><button id="btn-fs-phys-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-phys-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-phys" class="fs-pill fs-close">✕ Exit</button></div>
+            <div id="fs-hud-phys" class="fs-hud hidden"><button id="btn-fs-phys-orbit" class="fs-pill">🔄 Orbit: ON</button><button id="btn-fs-phys-cam" class="fs-pill">🎥 Classic</button><button id="btn-fs-phys-view" class="fs-pill">⟲ View</button><button id="btn-exit-fs-phys" class="fs-pill fs-close">✕ Exit</button></div>
             <div id="phys-3d-host" class="three-host"></div>
             <canvas id="phys-canvas" class="hidden" width="640" height="640"></canvas>
           </div>

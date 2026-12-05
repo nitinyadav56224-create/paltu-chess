@@ -293,16 +293,26 @@ export class Paltu3DRenderer {
 
 
 
-  buildOpponentAvatar(isCyber) {
+  buildPlayerAvatar(side, isCyber) {
     const T = this.THREE;
+    const isWhite = side === "w";
     const root = new T.Group();
-    root.position.set(0, -2.15, -6.75);
+    if (isWhite) {
+      root.position.set(0, -2.15, 6.75);
+      root.rotation.y = Math.PI; // Face toward board (-Z)
+    } else {
+      root.position.set(0, -2.15, -6.75); // Face toward board (+Z)
+    }
 
-    const jacketMat = new T.MeshStandardMaterial({ color: isCyber ? 0x0f172a : 0x1e293b, roughness: 0.55 });
-    const shirtMat = new T.MeshStandardMaterial({ color: isCyber ? 0x38bdf8 : 0xfacc15, roughness: 0.4, metalness: 0.25 });
-    const skinMat = new T.MeshStandardMaterial({ color: 0xe0a982, roughness: 0.55 });
-    const hairMat = new T.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
-    const pantMat = new T.MeshStandardMaterial({ color: 0x09090b, roughness: 0.75 });
+    const outfitCol = isWhite ? (this.cosmetics.p1Outfit || "#1e3a8a") : (this.cosmetics.p2Outfit || "#7f1d1d");
+    const trimCol = isWhite ? (this.cosmetics.p1Trim || "#facc15") : (this.cosmetics.p2Trim || "#38bdf8");
+    const skinCol = isWhite ? (this.cosmetics.p1Skin || "#e0a982") : (this.cosmetics.p2Skin || "#b87a52");
+
+    const jacketMat = new T.MeshStandardMaterial({ color: outfitCol, roughness: 0.52 });
+    const shirtMat = new T.MeshStandardMaterial({ color: trimCol, roughness: 0.35, metalness: 0.3 });
+    const skinMat = new T.MeshStandardMaterial({ color: skinCol, roughness: 0.55 });
+    const hairMat = new T.MeshStandardMaterial({ color: isWhite ? 0x271911 : 0x111827, roughness: 0.72 });
+    const pantMat = new T.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
 
     for (const lx of [-0.36, 0.36]) {
       const thigh = new T.Mesh(new T.CylinderGeometry(0.22, 0.19, 1.35, 12), pantMat);
@@ -358,15 +368,17 @@ export class Paltu3DRenderer {
     armPivot.add(upperArm, hand);
     bodyPivot.add(armPivot);
 
-    this.opponentAvatar = { root, bodyPivot, headPivot, armPivot, reachUntil: 0, targetYaw: 0 };
-    return root;
+    return { root, bodyPivot, headPivot, armPivot, reachUntil: 0, targetYaw: 0, phase: isWhite ? 0 : 1.7 };
   }
 
-  triggerOpponentReach(worldX = 0, worldZ = 0) {
-    if (!this.opponentAvatar) return;
-    this.opponentAvatar.reachUntil = performance.now() + 700;
-    this.opponentAvatar.targetYaw = Math.max(-0.55, Math.min(0.55, -worldX * 0.11));
+  triggerPlayerReach(side, worldX = 0, worldZ = 0) {
+    const av = this.playerAvatars?.[side];
+    if (!av) return;
+    av.reachUntil = performance.now() + 720;
+    const dirSign = side === "w" ? 1 : -1;
+    av.targetYaw = Math.max(-0.55, Math.min(0.55, dirSign * worldX * 0.11));
   }
+  triggerOpponentReach(worldX = 0, worldZ = 0) { this.triggerPlayerReach("b", worldX, worldZ); }
 
   buildChairMesh(woodMat, cushionMat) {
     const T = this.THREE;
@@ -455,9 +467,12 @@ export class Paltu3DRenderer {
       chairBlack.position.set(0, 0, -6.8);
       chairBlack.rotation.y = Math.PI;
       this.backdropGroup.add(chairWhite, chairBlack);
-      if (this.cosmetics.tableProp !== 'minimal') {
-        this.backdropGroup.add(this.buildOpponentAvatar(isCyber));
-      } else { this.opponentAvatar = null; }
+      if (this.cosmetics.tableProp !== 'minimal' && this.cosmetics.playerMode !== 'none') {
+        const avW = this.buildPlayerAvatar("w", isCyber);
+        const avB = this.buildPlayerAvatar("b", isCyber);
+        this.playerAvatars = { w: avW, b: avB };
+        this.backdropGroup.add(avW.root, avB.root);
+      } else { this.playerAvatars = null; }
     }
 
     // 3. Brass Dual-Dial Chess Clock (at back-left of table!)
@@ -501,6 +516,32 @@ export class Paltu3DRenderer {
     const coffee = new T.Mesh(new T.CircleGeometry(0.24, 18), new T.MeshStandardMaterial({ color: 0x3f1d0b, roughness: 0.2 }));
     coffee.rotation.x = -Math.PI / 2; coffee.position.set(-5.9, 0.13, 4.1);
     this.backdropGroup.add(coaster, cup, coffee);
+
+
+    // 7. Floating 3D Arena Crest Sign ("PALTU! CHESS") in the upper sky
+    const cCanvas = document.createElement("canvas");
+    cCanvas.width = 512; cCanvas.height = 128;
+    const cCtx = cCanvas.getContext("2d");
+    cCtx.fillStyle = isCyber ? "#09152b" : "#1c130d";
+    cCtx.fillRect(0, 0, 512, 128);
+    cCtx.strokeStyle = isCyber ? "#38bdf8" : "#facc15";
+    cCtx.lineWidth = 8;
+    cCtx.strokeRect(6, 6, 500, 116);
+    cCtx.fillStyle = isCyber ? "#7dd3fc" : "#fde047";
+    cCtx.font = "bold 46px system-ui, sans-serif";
+    cCtx.textAlign = "center"; cCtx.textBaseline = "middle";
+    cCtx.fillText("♟️ PALTU! CHESS 3D", 256, 64);
+    const cTex = new T.CanvasTexture(cCanvas);
+    const crest = new T.Mesh(
+      new T.BoxGeometry(6.8, 1.65, 0.18),
+      [
+        brassMat, brassMat, brassMat, brassMat,
+        new T.MeshBasicMaterial({ map: cTex }),
+        new T.MeshBasicMaterial({ map: cTex })
+      ]
+    );
+    crest.position.set(0, 4.4, -10.2);
+    this.backdropGroup.add(crest);
 
     // 6. Tournament Hall Ambient Pillars (distant architectural depth!)
     if (propMode === "tournament" || propMode === "cyber_lounge") {
@@ -613,18 +654,21 @@ export class Paltu3DRenderer {
       if (this.controls) {
         this.controls.autoRotate = this.autoRotate;
         this.controls.autoRotateSpeed = 1.4;
-      if (this.opponentAvatar) {
-        const av = this.opponentAvatar;
+      if (this.playerAvatars) {
         const now = performance.now();
-        const reaching = now < av.reachUntil;
-        const t = now * 0.002;
-        const goalLean = reaching ? 0.34 : Math.sin(t) * 0.025;
-        const goalArmX = reaching ? -0.92 : 0.05 * Math.sin(t);
-        const goalArmY = reaching ? av.targetYaw : 0;
-        av.bodyPivot.rotation.x += (goalLean - av.bodyPivot.rotation.x) * 0.14;
-        av.armPivot.rotation.x += (goalArmX - av.armPivot.rotation.x) * 0.18;
-        av.armPivot.rotation.y += (goalArmY - av.armPivot.rotation.y) * 0.16;
-        av.headPivot.rotation.y += ((reaching ? av.targetYaw * 0.6 : Math.sin(t * 0.6) * 0.08) - av.headPivot.rotation.y) * 0.1;
+        for (const side of ["w", "b"]) {
+          const av = this.playerAvatars[side];
+          if (!av) continue;
+          const reaching = now < av.reachUntil;
+          const t = now * 0.002 + av.phase;
+          const goalLean = reaching ? 0.34 : Math.sin(t) * 0.025;
+          const goalArmX = reaching ? -0.92 : 0.05 * Math.sin(t);
+          const goalArmY = reaching ? av.targetYaw : 0;
+          av.bodyPivot.rotation.x += (goalLean - av.bodyPivot.rotation.x) * 0.14;
+          av.armPivot.rotation.x += (goalArmX - av.armPivot.rotation.x) * 0.18;
+          av.armPivot.rotation.y += (goalArmY - av.armPivot.rotation.y) * 0.16;
+          av.headPivot.rotation.y += ((reaching ? av.targetYaw * 0.6 : Math.sin(t * 0.6) * 0.08) - av.headPivot.rotation.y) * 0.1;
+        }
       }
         this.controls.update();
       }
@@ -661,14 +705,34 @@ export class Paltu3DRenderer {
   }
 
   setOrbitEnabled(enabled) { if (this.controls) this.controls.enabled = enabled; }
-  resetCamera(flipped = false) {
+  setCameraPreset(preset = "classic", flipped = false) {
+    this.camPreset = preset;
     this.flipped = flipped;
     if (!this.camera) return;
     const zSign = flipped ? -1 : 1;
-    this.camera.position.set(0, 12.2, 11.2 * zSign);
+    if (preset === "top") {
+      this.camera.position.set(0, 15.8, 0.45 * zSign);
+    } else if (preset === "pov") {
+      this.camera.position.set(0, 5.2, 8.8 * zSign);
+    } else if (preset === "side") {
+      this.camera.position.set(12.6 * zSign, 8.2, 0);
+    } else {
+      this.camera.position.set(0, 12.2, 11.2 * zSign);
+    }
     if (this.controls) { this.controls.target.set(0, 0, 0); this.controls.update(); }
     else this.camera.lookAt(0, 0, 0);
   }
+  zoomStep(scale = 0.85) {
+    if (!this.camera) return;
+    const T = this.THREE;
+    const tgt = this.controls ? this.controls.target : new T.Vector3(0, 0, 0);
+    const dir = new T.Vector3().subVectors(this.camera.position, tgt);
+    const nextLen = Math.max(5.5, Math.min(22.0, dir.length() * scale));
+    dir.setLength(nextLen);
+    this.camera.position.copy(tgt).add(dir);
+    if (this.controls) this.controls.update();
+  }
+  resetCamera(flipped = false) { this.setCameraPreset(this.camPreset || "classic", flipped); }
   setCameraOrientation(flipped) { if (this.flipped !== flipped) this.resetCamera(flipped); }
   setHighContrast(hc) {
     this.highContrast = hc;
