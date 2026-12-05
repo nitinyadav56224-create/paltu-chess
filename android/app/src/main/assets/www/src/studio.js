@@ -45,6 +45,12 @@ export const STUDIO_OPTIONS = {
     { id: "classic_blue", name: "Tournament Blue", light: "#f5f5f4", dark: "#1c1917", rim: "#0369a1", tex: "matte" },
     { id: "custom", name: "Custom Colors", light: "#f5f5f4", dark: "#1c1917", rim: "#0369a1", tex: "matte" }
   ],
+  tableProps: [
+    { id: "lounge", name: "Luxury Table & Chairs" },
+    { id: "tournament", name: "Tournament Hall + Clock" },
+    { id: "cyber_lounge", name: "Neon Gaming Table" },
+    { id: "minimal", name: "Board Only (Minimal)" }
+  ],
   environments: [
     { id: "warm_studio", name: "Warm Wood Lounge", bg: "#1a110b", top: "#452715", floor: "#3a2415", tex: "wood", accent: "#f59e0b", stars: false, grid: false },
     { id: "palace_hall", name: "Grand Palace Hall", bg: "#0b1120", top: "#1e3a8a", floor: "#1e293b", tex: "marble", accent: "#facc15", stars: false, grid: false },
@@ -62,6 +68,7 @@ export const DEFAULT_COSMETICS = {
   blackColor: "walnut",
   boardTheme: "classic_wood",
   environment: "warm_studio",
+  tableProp: "lounge",
   customLight: "#f5f5f4",
   customDark: "#1c1917",
   customRim: "#0369a1",

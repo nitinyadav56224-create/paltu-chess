@@ -198,6 +198,7 @@ function renderStudio() {
   mkChips("st-black", STUDIO_OPTIONS.teamColors.b, cosmetics.blackColor, "blackColor");
   mkChips("st-board", STUDIO_OPTIONS.boardThemes, cosmetics.boardTheme, "boardTheme");
   mkChips("st-env", STUDIO_OPTIONS.environments, cosmetics.environment, "environment");
+  mkChips("st-props", STUDIO_OPTIONS.tableProps, cosmetics.tableProp, "tableProp");
   const ph = $("st-presets"); ph.innerHTML = "";
   const presets = loadPresets();
   if (presets.length === 0) ph.innerHTML = '<span class="hint">No presets saved yet.</span>';

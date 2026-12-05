@@ -175,9 +175,9 @@ export class Paltu3DRenderer {
       this.controls.dampingFactor = 0.08;
       this.controls.enablePan = false;
       this.controls.minDistance = 6.2;
-      this.controls.maxDistance = 17.5;
+      this.controls.maxDistance = 24.0;
       this.controls.minPolarAngle = 0.25;
-      this.controls.maxPolarAngle = Math.PI / 2 - 0.14;
+      this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
       this.controls.enableRotate = true;
       this.controls.enableZoom = true;
       this.controls.touches = { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_ROTATE };
@@ -291,6 +291,150 @@ export class Paltu3DRenderer {
     return tex;
   }
 
+
+  buildChairMesh(woodMat, cushionMat) {
+    const T = this.THREE;
+    const g = new T.Group();
+    const seat = new T.Mesh(new T.BoxGeometry(2.3, 0.28, 2.2), cushionMat);
+    seat.position.y = -2.25; seat.castShadow = true;
+    const back = new T.Mesh(new T.BoxGeometry(2.3, 2.6, 0.28), cushionMat);
+    back.position.set(0, -0.85, 1.0); back.rotation.x = 0.08; back.castShadow = true;
+    const frame = new T.Mesh(new T.BoxGeometry(2.42, 0.16, 2.32), woodMat);
+    frame.position.y = -2.42;
+    g.add(seat, back, frame);
+    for (const [lx, lz] of [[-1.05, -0.98], [1.05, -0.98], [-1.05, 0.98], [1.05, 0.98]]) {
+      const leg = new T.Mesh(new T.CylinderGeometry(0.11, 0.08, 1.85, 10), woodMat);
+      leg.position.set(lx, -3.38, lz);
+      g.add(leg);
+    }
+    // Armrests
+    for (const ax of [-1.14, 1.14]) {
+      const arm = new T.Mesh(new T.BoxGeometry(0.16, 0.14, 1.9), woodMat);
+      arm.position.set(ax, -1.45, 0.05);
+      const post = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.85, 8), woodMat);
+      post.position.set(ax, -1.9, -0.75);
+      g.add(arm, post);
+    }
+    return g;
+  }
+
+  buildRoomProps(env, propMode) {
+    const T = this.THREE;
+    if (propMode === "minimal") return;
+
+    const isCyber = propMode === "cyber_lounge" || env.grid;
+    const tableWood = new T.MeshPhysicalMaterial({
+      color: isCyber ? 0x0f172a : 0x3b2314,
+      map: isCyber ? null : this.makeProceduralTexture("wood"),
+      roughness: isCyber ? 0.25 : 0.42,
+      metalness: isCyber ? 0.55 : 0.08,
+      clearcoat: 0.5
+    });
+    const brassMat = new T.MeshStandardMaterial({
+      color: isCyber ? 0x38bdf8 : 0xd4af37,
+      roughness: 0.22,
+      metalness: 0.85,
+      emissive: isCyber ? 0x0284c7 : 0x000000,
+      emissiveIntensity: isCyber ? 0.5 : 0
+    });
+    const cushionMat = new T.MeshStandardMaterial({
+      color: isCyber ? 0x1e293b : 0x451a03,
+      roughness: 0.72
+    });
+
+    // 1. Luxury Chess Table Slab + Trim + 4 Legs + Room Floor & Rug
+    const tableTop = new T.Mesh(new T.BoxGeometry(15.4, 0.36, 11.4), tableWood);
+    tableTop.position.set(0, -0.54, 0);
+    tableTop.receiveShadow = true; tableTop.castShadow = true;
+    const tableTrim = new T.Mesh(new T.BoxGeometry(15.56, 0.10, 11.56), brassMat);
+    tableTrim.position.set(0, -0.54, 0);
+    this.backdropGroup.add(tableTop, tableTrim);
+
+    for (const [lx, lz] of [[-6.8, -4.9], [6.8, -4.9], [-6.8, 4.9], [6.8, 4.9]]) {
+      const leg = new T.Mesh(new T.CylinderGeometry(0.28, 0.18, 3.65, 14), tableWood);
+      leg.position.set(lx, -2.5, lz);
+      this.backdropGroup.add(leg);
+    }
+
+    // Room Floor & Woven Rug beneath table
+    const roomFloor = new T.Mesh(
+      new T.CircleGeometry(28, 48),
+      new T.MeshStandardMaterial({ color: isCyber ? 0x060a14 : 0x1a1410, roughness: 0.85 })
+    );
+    roomFloor.rotation.x = -Math.PI / 2;
+    roomFloor.position.y = -4.32;
+    roomFloor.receiveShadow = true;
+    const rug = new T.Mesh(
+      new T.BoxGeometry(19.5, 0.06, 17.5),
+      new T.MeshStandardMaterial({ color: isCyber ? 0x0c1a30 : 0x3b1717, roughness: 0.92 })
+    );
+    rug.position.y = -4.29;
+    this.backdropGroup.add(roomFloor, rug);
+
+    // 2. Two Grandmaster Chairs facing each other across the table!
+    if (propMode === "lounge" || propMode === "cyber_lounge" || propMode === "tournament") {
+      const chairWhite = this.buildChairMesh(tableWood, cushionMat);
+      chairWhite.position.set(0, 0, 6.8);
+      const chairBlack = this.buildChairMesh(tableWood, cushionMat);
+      chairBlack.position.set(0, 0, -6.8);
+      chairBlack.rotation.y = Math.PI;
+      this.backdropGroup.add(chairWhite, chairBlack);
+    }
+
+    // 3. Brass Dual-Dial Chess Clock (at back-left of table!)
+    const clockBody = new T.Mesh(new T.BoxGeometry(1.55, 0.68, 0.45), tableWood);
+    clockBody.position.set(-5.8, -0.02, -3.2);
+    clockBody.rotation.y = 0.28;
+    clockBody.castShadow = true;
+    for (const dx of [-0.38, 0.38]) {
+      const dial = new T.Mesh(new T.CylinderGeometry(0.23, 0.23, 0.04, 20), new T.MeshBasicMaterial({ color: 0xfef3c7 }));
+      dial.rotation.x = Math.PI / 2;
+      dial.position.set(dx, 0.04, 0.23);
+      clockBody.add(dial);
+      const ring = new T.Mesh(new T.TorusGeometry(0.23, 0.025, 8, 20), brassMat);
+      ring.position.set(dx, 0.04, 0.24);
+      clockBody.add(ring);
+    }
+    this.backdropGroup.add(clockBody);
+
+    // 4. Warm Studio Banker's Lamp (back-right corner casting cozy golden glow!)
+    const lampBase = new T.Mesh(new T.CylinderGeometry(0.42, 0.50, 0.14, 20), brassMat);
+    lampBase.position.set(5.9, -0.29, -4.3);
+    const stem = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 1.9, 12), brassMat);
+    stem.position.set(5.9, 0.72, -4.3);
+    const shade = new T.Mesh(
+      new T.ConeGeometry(0.65, 0.55, 20),
+      new T.MeshStandardMaterial({ color: isCyber ? 0x0ea5e9 : 0x15803d, emissive: isCyber ? 0x0284c7 : 0x064e3b, emissiveIntensity: 0.45, roughness: 0.3 })
+    );
+    shade.position.set(5.65, 1.65, -4.05);
+    const lampGlow = new T.PointLight(isCyber ? 0x38bdf8 : 0xffb347, 3.2, 11);
+    lampGlow.position.set(5.5, 1.35, -3.9);
+    this.backdropGroup.add(lampBase, stem, shade, lampGlow);
+
+    // 5. Espresso / Chai Cup on wooden coaster (front-left corner!)
+    const coaster = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.04, 20), tableWood);
+    coaster.position.set(-5.9, -0.34, 4.1);
+    const cup = new T.Mesh(
+      new T.CylinderGeometry(0.28, 0.22, 0.46, 20),
+      new T.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.15, clearcoat: 0.9 })
+    );
+    cup.position.set(-5.9, -0.09, 4.1); cup.castShadow = true;
+    const coffee = new T.Mesh(new T.CircleGeometry(0.24, 18), new T.MeshStandardMaterial({ color: 0x3f1d0b, roughness: 0.2 }));
+    coffee.rotation.x = -Math.PI / 2; coffee.position.set(-5.9, 0.13, 4.1);
+    this.backdropGroup.add(coaster, cup, coffee);
+
+    // 6. Tournament Hall Ambient Pillars (distant architectural depth!)
+    if (propMode === "tournament" || propMode === "cyber_lounge") {
+      for (const [px, pz] of [[-11, -9], [11, -9], [-11, 9], [11, 9]]) {
+        const pil = new T.Mesh(new T.CylinderGeometry(0.45, 0.55, 9, 16), tableWood);
+        pil.position.set(px, 0.1, pz);
+        const cap = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.25, 16), brassMat);
+        cap.position.set(px, 4.6, pz);
+        this.backdropGroup.add(pil, cap);
+      }
+    }
+  }
+
   rebuildBackdrop(env, customBg, customFloor) {
     if (!this.backdropGroup) return;
     const T = this.THREE;
@@ -311,6 +455,7 @@ export class Paltu3DRenderer {
 
     // Rich Textured Tabletop Surface
     if (this.floorMesh) {
+      this.floorMesh.visible = (this.cosmetics.tableProp === 'minimal');
       this.floorMesh.material.color.set(floorHex);
       this.floorMesh.material.map = (env.tex === "wood" || env.tex === "marble") ? this.makeProceduralTexture(env.tex) : null;
       this.floorMesh.material.roughness = env.tex === "marble" ? 0.22 : 0.62;
@@ -350,6 +495,7 @@ export class Paltu3DRenderer {
       new T.PointsMaterial({ color: env.stars ? "#ffffff" : env.accent, size: env.stars ? 0.14 : 0.22, transparent: true, opacity: 0.72 })
     );
     this.backdropGroup.add(pts);
+    this.buildRoomProps(env, this.cosmetics.tableProp || 'lounge');
   }
 
   applyCosmetics(cfg) {
