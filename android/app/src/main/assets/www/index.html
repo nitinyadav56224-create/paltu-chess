@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PALTU Chess — 3D Real &amp; Physics Chess (PC • Tablet • Mobile)</title>
-  <meta name="description" content="PALTU Chess: Playable on PC, Tablet & Mobile. 3D Real Chess & Carrom-style 3D Physics Chess with Fallen Bowl, 10-Revive Cap, Replay & Recording.">
+  <title>PALTU! Chess Universe — Real Chess &amp; PALTU Chess 3D</title>
+  <meta name="description" content="PALTU! Chess Universe: Two equal modes — Real Chess & PALTU Chess 3D, Design Studio, Academy & Cross-Platform Play.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0369a1">
@@ -13,9 +13,8 @@
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">♟️ PALTU Chess <span class="badge phys">3D • PC/Tab/Mobile</span></div>
+      <div class="brand">♟️ PALTU! Chess Universe <span class="badge phys">v1.3</span></div>
       <div class="pill-row">
-        <button id="btn-home" class="btn hidden">← Modes</button>
         <button id="btn-view-mode" class="btn hidden" title="Toggle 3D / 2D">3D</button>
         <button id="btn-lang" class="btn">हिं / EN</button>
         <button id="btn-contrast" class="btn" title="High Contrast">◐</button>
@@ -23,31 +22,112 @@
       </div>
     </header>
 
+    <nav class="nav-tabs" id="main-nav">
+      <button class="nav-tab active" data-nav="home">🏠 Home</button>
+      <button class="nav-tab" data-nav="studio">🎨 Design Studio</button>
+      <button class="nav-tab" data-nav="multi">🌐 Multiplayer</button>
+      <button class="nav-tab" data-nav="academy">🎓 Academy</button>
+      <button class="nav-tab" data-nav="profile">🏆 Profile</button>
+    </nav>
+
     <section id="view-home">
       <div class="home-hero">
-        <h1>PALTU Chess</h1>
+        <h1>PALTU! Chess Universe</h1>
         <p id="hero-sub">Real Chess 3D &amp; PALTU Chess 3D • PC, Tablet &amp; Mobile • ₹0</p>
       </div>
       <div class="mode-grid">
         <div class="mode-card real">
-          <div class="mode-title"><span id="card-real-title">Real Chess 3D</span><span class="badge real">STANDARD 3D</span></div>
-          <p id="card-real-desc" class="hint">Classic board &amp; full chess rules: castling, en passant, promotion choice, checkmate &amp; replay.</p>
-          <button id="btn-play-real" class="btn primary-real">Play Real Chess</button>
+          <div class="mode-title"><span id="card-real-title">Real Chess 3D</span><span class="badge real">CLASSIC GOLD</span></div>
+          <p id="card-real-desc" class="hint">Ivory &amp; gold tournament rules: castling, en passant, promotion choice, checkmate &amp; replay.</p>
+          <div class="pill-row">
+            <button id="btn-play-real" class="btn primary-real" style="flex:1;">PLAY REAL CHESS</button>
+            <button class="btn" data-nav-jump="academy">Rules</button>
+          </div>
         </div>
         <div class="mode-card phys">
-          <div class="mode-title"><span id="card-phys-title">PALTU Chess 3D</span><span class="badge phys">FLICK &amp; TOPPLE 3D</span></div>
-          <p id="card-phys-desc" class="hint">Pull back &amp; flick 3D pieces to smash &amp; topple opponents! Fallen Bowl, 10 revives, replay &amp; recording.</p>
-          <button id="btn-play-phys" class="btn primary-phys">Play PALTU Chess</button>
+          <div class="mode-title"><span id="card-phys-title">PALTU Chess 3D</span><span class="badge phys">PHYSICS ARENA</span></div>
+          <p id="card-phys-desc" class="hint">Pull back &amp; flick 3D pieces! Knock opponents straight into the side Bowl, 10 Revives &amp; video rec.</p>
+          <div class="pill-row">
+            <button id="btn-play-phys" class="btn primary-phys" style="flex:1;">PLAY PALTU CHESS</button>
+            <button class="btn" data-nav-jump="studio">Customize</button>
+          </div>
         </div>
       </div>
+
       <div class="tray" style="margin-top:16px;text-align:center;">
         <strong style="font-size:0.95rem;">📲 Download / Install PALTU Chess App</strong>
         <p class="hint" style="margin:0;">Install directly on Android, PC or Tablet (offline ready) or get the Android APK build from GitHub.</p>
         <div class="pill-row" style="justify-content:center;margin-top:4px;">
           <button id="btn-install-app" class="btn primary-real">📲 Install App (Android / PC)</button>
-          <a class="btn" href="https://github.com/nitinyadav56224-create/paltu-chess/actions" target="_blank" rel="noopener" style="text-decoration:none;">📦 Android APK (GitHub)</a>
+          <a class="btn" href="https://github.com/nitinyadav56224-create/paltu-chess/actions" target="_blank" rel="noopener">📦 Android APK (GitHub)</a>
         </div>
         <div id="install-hint" class="hint hidden"></div>
+      </div>
+    </section>
+
+    <section id="view-studio" class="hidden">
+      <div class="tray" style="margin-bottom:12px;">
+        <strong>🎨 Design Studio (Cosmetics Only — Zero Physics Advantage)</strong>
+        <p class="hint" style="margin:0;">Customize your 3D piece skins, White &amp; Black team colors, board theme, and environment. Saved presets apply live to both modes.</p>
+      </div>
+      <div class="studio-grid">
+        <div class="tray"><strong>Piece Skin</strong><div id="st-skins" class="chip-row"></div></div>
+        <div class="tray"><strong>White Team Color</strong><div id="st-white" class="chip-row"></div></div>
+        <div class="tray"><strong>Black Team Color</strong><div id="st-black" class="chip-row"></div></div>
+        <div class="tray"><strong>Board Theme</strong><div id="st-board" class="chip-row"></div></div>
+        <div class="tray"><strong>Environment</strong><div id="st-env" class="chip-row"></div></div>
+        <div class="tray">
+          <strong>Saved Presets</strong>
+          <div class="pill-row">
+            <input id="preset-name" placeholder="Preset name..." style="flex:1;padding:7px;border-radius:8px;border:1px solid #44403c;background:#161311;color:#fff;">
+            <button id="btn-save-preset" class="btn primary-real">Save</button>
+          </div>
+          <div id="st-presets" class="chip-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-multi" class="hidden">
+      <div class="tray">
+        <strong>🌐 Cross-Platform Multiplayer &amp; Rooms</strong>
+        <p class="hint">Local Pass-and-Play is live right now in both Real Chess 3D &amp; PALTU Chess 3D! Online matchmaking, private room codes, and server-authoritative sync require a free WebSocket backend (ready to connect in the next phase).</p>
+        <div class="pill-row">
+          <button id="btn-multi-real" class="btn primary-real">Local Match: Real Chess</button>
+          <button id="btn-multi-phys" class="btn primary-phys">Local Match: PALTU Chess</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-academy" class="hidden">
+      <div class="mode-grid">
+        <div class="tray">
+          <strong>♟️ Real Chess Rules</strong>
+          <ul class="hint" style="padding-left:18px;margin:4px 0;">
+            <li>Standard 8×8 chess with full legal move checks.</li>
+            <li>Castling, En Passant &amp; explicit Promotion Choice modal.</li>
+            <li>No revives or striking — pure tournament strategy.</li>
+          </ul>
+        </div>
+        <div class="tray">
+          <strong>💥 PALTU Chess Rules (GDD v1.3)</strong>
+          <ul class="hint" style="padding-left:18px;margin:4px 0;">
+            <li>Tap your upright piece → pull BACKWARD → release to strike opposite!</li>
+            <li>Drag inside the cancel zone (&lt;12px) to abort without losing turn.</li>
+            <li>Struck opponent pieces + striker exit cleanly into the 3D Side Bowl.</li>
+            <li>Up to 10 Revives per player onto each piece's original square!</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-profile" class="hidden">
+      <div class="tray">
+        <strong>🏆 Player Profile &amp; Local Match Stats</strong>
+        <div class="stat-grid">
+          <div class="stat-card"><div id="stat-real-games" class="stat-val">0</div><div class="hint">Real Chess Matches</div></div>
+          <div class="stat-card"><div id="stat-phys-strikes" class="stat-val">0</div><div class="hint">PALTU Strikes</div></div>
+          <div class="stat-card"><div id="stat-presets" class="stat-val">0</div><div class="hint">Saved Designs</div></div>
+        </div>
       </div>
     </section>
 
@@ -97,7 +177,7 @@
         <div class="side-col">
           <div class="tray">
             <div id="phys-feed" style="font-weight:700;color:#fcd34d;">Ready to flick &amp; strike!</div>
-            <div id="phys-hint" class="hint">Click/touch your 3D piece → pull BACKWARD → release to flick &amp; topple!</div>
+            <div id="phys-hint" class="hint">Drag your upright piece backward to flick &amp; strike! Drag empty space to orbit 3D view.</div>
           </div>
           <div class="tray">
             <div style="display:flex;justify-content:space-between;align-items:center;">

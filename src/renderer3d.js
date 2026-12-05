@@ -1,3 +1,4 @@
+import { STUDIO_OPTIONS, DEFAULT_COSMETICS } from "./studio.js";
 // PALTU Chess — 3D Renderer v2: Realistic Orbit, Flying-to-Bowl Elimination, Warm Table & 3D Staunton Polish
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
@@ -23,6 +24,9 @@ export class Paltu3DRenderer {
     this.ready = false;
     this.boardPlane = null;
     this.highContrast = false;
+    this.cosmetics = { ...DEFAULT_COSMETICS };
+    this.floorMesh = null;
+    this.outerRimMesh = null;
     this.rafId = null;
   }
 
@@ -104,7 +108,7 @@ export class Paltu3DRenderer {
     this.boardPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 
     // Warm tabletop floor beneath board & side bowl
-    const floor = new T.Mesh(
+    const floor = this.floorMesh = new T.Mesh(
       new T.CircleGeometry(22, 48),
       new T.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.88, metalness: 0.05 })
     );
@@ -114,7 +118,7 @@ export class Paltu3DRenderer {
     this.scene.add(floor);
 
     // Outer classic blue-trimmed folding board frame (like the reference video!)
-    const outerRim = new T.Mesh(
+    const outerRim = this.outerRimMesh = new T.Mesh(
       new T.BoxGeometry(8.9, 0.28, 8.9),
       new T.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.48, metalness: 0.12 })
     );
@@ -245,6 +249,25 @@ export class Paltu3DRenderer {
     if (this.flipped !== flipped) this.resetCamera(flipped);
   }
 
+
+  applyCosmetics(cfg) {
+    this.cosmetics = { ...DEFAULT_COSMETICS, ...(cfg || {}) };
+    if (!this.ready) return;
+    const bt = STUDIO_OPTIONS.boardThemes.find((x) => x.id === this.cosmetics.boardTheme) || STUDIO_OPTIONS.boardThemes[0];
+    const env = STUDIO_OPTIONS.environments.find((x) => x.id === this.cosmetics.environment) || STUDIO_OPTIONS.environments[0];
+    this.scene.background.setHex(env.bg);
+    if (this.scene.fog) this.scene.fog.color.setHex(env.bg);
+    if (this.floorMesh) this.floorMesh.material.color.setHex(env.floor);
+    if (this.outerRimMesh) this.outerRimMesh.material.color.setHex(bt.rim);
+    if (!this.highContrast) {
+      for (const sq of this.squareMeshes) {
+        sq.material.color.setHex(sq.userData.isLight ? bt.light : bt.dark);
+      }
+    }
+    this.pieceMeshes.clear();
+    if (this.pieceGroup) this.pieceGroup.clear();
+  }
+
   setHighContrast(hc) {
     this.highContrast = hc;
     if (!this.ready) return;
@@ -266,14 +289,18 @@ export class Paltu3DRenderer {
   buildStauntonMesh(owner, type) {
     const T = this.THREE;
     const group = new T.Group();
+    const colList = STUDIO_OPTIONS.teamColors[owner];
+    const colId = owner === "w" ? this.cosmetics.whiteColor : this.cosmetics.blackColor;
+    const picked = colList.find((c) => c.id === colId) || colList[0];
+    const isRoyal = this.cosmetics.pieceSkin === "royal";
     const mat = new T.MeshStandardMaterial({
-      color: owner === "w" ? 0xfef3c7 : 0x18181b,
-      roughness: owner === "w" ? 0.30 : 0.26,
-      metalness: owner === "w" ? 0.06 : 0.18
+      color: picked.hex,
+      roughness: isRoyal ? 0.18 : 0.30,
+      metalness: isRoyal ? 0.42 : 0.10
     });
     const accentMat = new T.MeshStandardMaterial({
-      color: owner === "w" ? 0x15803d : 0xd97706, // felt/accent ring
-      roughness: 0.65
+      color: picked.accent,
+      roughness: 0.55
     });
 
     const base = new T.Mesh(new T.CylinderGeometry(0.30, 0.37, 0.14, 24), mat);
@@ -281,6 +308,17 @@ export class Paltu3DRenderer {
     const felt = new T.Mesh(new T.CylinderGeometry(0.372, 0.372, 0.025, 24), accentMat);
     felt.position.y = 0.012;
     group.add(base, felt);
+
+    if (this.cosmetics.pieceSkin === "modern") {
+      const hMap = { P: 0.52, N: 0.66, B: 0.72, R: 0.64, Q: 0.86, K: 0.96 };
+      const h = hMap[type] || 0.6;
+      const col = new T.Mesh(new T.CylinderGeometry(0.22, 0.28, h, 24), mat);
+      col.position.y = 0.14 + h / 2; col.castShadow = true;
+      const cap = new T.Mesh(new T.CylinderGeometry(0.23, 0.23, 0.05, 24), accentMat);
+      cap.position.y = 0.14 + h;
+      group.add(col, cap);
+      return group;
+    }
 
     if (type === "P") {
       const body = new T.Mesh(new T.CylinderGeometry(0.13, 0.25, 0.44, 20), mat);

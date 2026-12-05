@@ -12,6 +12,7 @@ import { RealChessEngine, PIECE_UNICODE } from "./real-chess.js";
 import { PhysicsChessEngine, BOARD_SIZE, SQUARE_SIZE, MAX_REVIVES_PER_PLAYER } from "./physics-chess.js";
 import { Paltu3DRenderer } from "./renderer3d.js";
 import { sfx } from "./audio.js";
+import { STUDIO_OPTIONS, loadCosmetics, saveCosmetics, loadPresets, savePreset } from "./studio.js";
 
 const I18N = {
   en: {
@@ -40,6 +41,7 @@ let use3D = true;
 const realGame = new RealChessEngine();
 const physGame = new PhysicsChessEngine();
 
+let cosmetics = loadCosmetics();
 let real3D = null;
 let phys3D = null;
 let realSelected = null;
@@ -57,17 +59,20 @@ function t(k) { return I18N[lang][k] || k; }
 
 async function setMode(mode) {
   activeMode = mode;
-  $("view-home").classList.toggle("hidden", mode !== "home");
-  $("view-real").classList.toggle("hidden", mode !== "real");
-  $("view-physics").classList.toggle("hidden", mode !== "physics");
-  $("btn-home").classList.toggle("hidden", mode === "home");
-  $("btn-view-mode").classList.toggle("hidden", mode === "home");
+  for (const v of ["home", "studio", "multi", "academy", "profile", "real", "physics"]) {
+    $(`view-${v}`)?.classList.toggle("hidden", mode !== v);
+  }
+  document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nav") === mode));
+  $("btn-view-mode").classList.toggle("hidden", mode !== "real" && mode !== "physics");
+  if (mode === "studio") renderStudio();
+  if (mode === "profile") renderProfile();
 
   if (mode === "real") {
     if (use3D) {
       if (!real3D) real3D = new Paltu3DRenderer($("real-3d-host"));
       const ok = await real3D.init();
       if (!ok) use3D = false;
+      else real3D.applyCosmetics(cosmetics);
     }
     syncModeSurfaces();
     renderReal();
@@ -77,6 +82,7 @@ async function setMode(mode) {
       if (!phys3D) phys3D = new Paltu3DRenderer($("phys-3d-host"));
       const ok = await phys3D.init();
       if (!ok) use3D = false;
+      else phys3D.applyCosmetics(cosmetics);
     }
     syncModeSurfaces();
     renderPhysics();
@@ -93,6 +99,53 @@ function syncModeSurfaces() {
   if (use3D && phys3D?.ready) phys3D.resize();
 }
 
+
+function renderStudio() {
+  const mkChips = (elId, items, curVal, key) => {
+    const host = $(elId); host.innerHTML = "";
+    for (const it of items) {
+      const b = document.createElement("button");
+      b.className = `chip ${curVal === it.id ? "sel" : ""}`;
+      b.textContent = it.name;
+      b.addEventListener("click", () => {
+        cosmetics[key] = it.id;
+        saveCosmetics(cosmetics);
+        real3D?.applyCosmetics(cosmetics);
+        phys3D?.applyCosmetics(cosmetics);
+        renderStudio();
+      });
+      host.appendChild(b);
+    }
+  };
+  mkChips("st-skins", STUDIO_OPTIONS.pieceSkins, cosmetics.pieceSkin, "pieceSkin");
+  mkChips("st-white", STUDIO_OPTIONS.teamColors.w, cosmetics.whiteColor, "whiteColor");
+  mkChips("st-black", STUDIO_OPTIONS.teamColors.b, cosmetics.blackColor, "blackColor");
+  mkChips("st-board", STUDIO_OPTIONS.boardThemes, cosmetics.boardTheme, "boardTheme");
+  mkChips("st-env", STUDIO_OPTIONS.environments, cosmetics.environment, "environment");
+  const ph = $("st-presets"); ph.innerHTML = "";
+  const presets = loadPresets();
+  if (presets.length === 0) ph.innerHTML = '<span class="hint">No presets saved yet.</span>';
+  for (const pr of presets) {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = pr.name;
+    b.addEventListener("click", () => {
+      cosmetics = { ...pr.cfg };
+      saveCosmetics(cosmetics);
+      real3D?.applyCosmetics(cosmetics);
+      phys3D?.applyCosmetics(cosmetics);
+      renderStudio();
+    });
+    ph.appendChild(b);
+  }
+}
+
+function renderProfile() {
+  $("stat-real-games").textContent = String(realGame.history.length > 0 ? 1 : 0);
+  $("stat-phys-strikes").textContent = String(physGame.strikeCount || 0);
+  $("stat-presets").textContent = String(loadPresets().length);
+}
+
 function applyLang() {
   $("hero-sub").textContent = t("subtitle");
   $("card-real-title").textContent = t("realTitle");
@@ -101,7 +154,7 @@ function applyLang() {
   $("card-phys-desc").textContent = t("physDesc");
   $("btn-play-real").textContent = t("playReal");
   $("btn-play-phys").textContent = t("playPhys");
-  $("btn-home").textContent = t("back");
+  
   $("btn-real-reset").textContent = t("reset");
   $("btn-real-flip").textContent = t("flip");
   $("btn-phys-reset").textContent = t("reset");
@@ -388,8 +441,18 @@ function setupInputs() {
 
 window.addEventListener("DOMContentLoaded", () => {
   $("btn-play-real").addEventListener("click", () => setMode("real"));
+  document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => setMode(b.getAttribute("data-nav"))));
+  document.querySelectorAll("[data-nav-jump]").forEach((b) => b.addEventListener("click", () => setMode(b.getAttribute("data-nav-jump"))));
+  $("btn-multi-real")?.addEventListener("click", () => setMode("real"));
+  $("btn-multi-phys")?.addEventListener("click", () => setMode("physics"));
+  $("btn-save-preset")?.addEventListener("click", () => {
+    const nm = ($("preset-name").value || "").trim() || `Style ${loadPresets().length + 1}`;
+    savePreset(nm, cosmetics);
+    $("preset-name").value = "";
+    renderStudio();
+  });
   $("btn-play-phys").addEventListener("click", () => setMode("physics"));
-  $("btn-home").addEventListener("click", () => setMode("home"));
+  
   $("btn-view-mode").addEventListener("click", async () => { use3D = !use3D; await setMode(activeMode); });
   $("btn-real-view").addEventListener("click", () => real3D?.resetCamera(realFlipped));
   $("btn-phys-view").addEventListener("click", () => phys3D?.resetCamera(false));

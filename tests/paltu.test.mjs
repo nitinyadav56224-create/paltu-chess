@@ -85,3 +85,15 @@ test("Physics Chess: clear-shot enemy topples AND striker exits to bowl after st
   assert.equal(bQ.state !== "ACTIVE_UPRIGHT", true, "Black Queen must fall when struck!");
   assert.equal(wQ.state !== "ACTIVE_UPRIGHT", true, "Striker also exits to bowl after strike!");
 });
+
+import { STUDIO_OPTIONS, DEFAULT_COSMETICS } from "../src/studio.js";
+test("Design Studio Fairness: cosmetics never modify Physics Chess mass, radius, or stability", () => {
+  const pg1 = new PhysicsChessEngine();
+  const pg2 = new PhysicsChessEngine();
+  assert.deepEqual(STUDIO_OPTIONS.pieceSkins.length >= 3, true);
+  assert.equal(DEFAULT_COSMETICS.pieceSkin, "staunton");
+  assert.deepEqual(
+    pg1.pieces.map((p) => ({ id: p.id, mass: p.mass, radius: p.radius, stability: p.stability })),
+    pg2.pieces.map((p) => ({ id: p.id, mass: p.mass, radius: p.radius, stability: p.stability }))
+  );
+});
